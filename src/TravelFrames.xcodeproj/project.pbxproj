@@ -1,5 +1,9 @@
 // !$*UTF8*$!
 { archiveVersion = 1; classes = {}; objectVersion = 77; objects = {
+AA0000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Services/PhotoPickers.swift"; sourceTree = "<group>";};
+BB0000000000000000000001 = {isa = PBXBuildFile; fileRef = AA0000000000000000000001;};
+AA0000000000000000000000 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Services/DraftStore.swift"; sourceTree = "<group>";};
+BB0000000000000000000000 = {isa = PBXBuildFile; fileRef = AA0000000000000000000000;};
 B28B7AF69320201D1CF206EB = {isa = PBXGroup; children = (3A2A88DEEFF3D1D23E496597, 51650DEF7695728F6DA78822, 16678A1132D56F73C968CC5A, FBDC4F23F93125BBEEAE800C,); sourceTree = "<group>";};
 CE400B7392B231F1C0E10551 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "App/TravelFramesApp.swift"; sourceTree = "<group>";};
 BDF5690A3495B5653D0DA176 = {isa = PBXBuildFile; fileRef = CE400B7392B231F1C0E10551;};
@@ -13,9 +17,9 @@ CA287CF108733123E8C42906 = {isa = PBXFileReference; lastKnownFileType = text.jso
 1771DC7B50A76917DDF03317 = {isa = PBXBuildFile; fileRef = CA287CF108733123E8C42906;};
 B781C7CDFEFD8809EA76C489 = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Resources/Assets.xcassets"; sourceTree = "<group>";};
 5CB258805A6F4FE3919D99D6 = {isa = PBXBuildFile; fileRef = B781C7CDFEFD8809EA76C489;};
-3A2A88DEEFF3D1D23E496597 = {isa = PBXGroup; children = (CE400B7392B231F1C0E10551, 2EA89EE3BDEEAAFD10408B7D, E263C8C950F144F5BF99A147, A1629D8BF0BB4A5090779A81, CA287CF108733123E8C42906, B781C7CDFEFD8809EA76C489,); path = "TravelFrames"; sourceTree = "<group>";};
+3A2A88DEEFF3D1D23E496597 = {isa = PBXGroup; children = (AA0000000000000000000001, AA0000000000000000000000, CE400B7392B231F1C0E10551, 2EA89EE3BDEEAAFD10408B7D, E263C8C950F144F5BF99A147, A1629D8BF0BB4A5090779A81, CA287CF108733123E8C42906, B781C7CDFEFD8809EA76C489,); path = "TravelFrames"; sourceTree = "<group>";};
 C6BA26D581C596F5DF423B7E = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TravelFrames.app; sourceTree = BUILT_PRODUCTS_DIR;};
-BF8061810D15CC72DE7547C8 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (BDF5690A3495B5653D0DA176, D3542A459FEA005762E90D12, FC67291A0CAFC34B66121958, 60D36625C3ACC778438A2D03,); runOnlyForDeploymentPostprocessing = 0;};
+BF8061810D15CC72DE7547C8 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (BB0000000000000000000001, BB0000000000000000000000, BDF5690A3495B5653D0DA176, D3542A459FEA005762E90D12, FC67291A0CAFC34B66121958, 60D36625C3ACC778438A2D03,); runOnlyForDeploymentPostprocessing = 0;};
 B8B3F822B66C28CBE0A13164 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (1771DC7B50A76917DDF03317, 5CB258805A6F4FE3919D99D6,); runOnlyForDeploymentPostprocessing = 0;};
 7259E9AAAA6D1129A9D62156 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
 1F2D3A6C0E5896DF89670FBD = {isa = XCBuildConfiguration; name = Debug; buildSettings = {PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = de.tsjdev-apps.travelframes; GENERATE_INFOPLIST_FILE = YES; SWIFT_VERSION = 6.0; TARGETED_DEVICE_FAMILY = "1,2"; IPHONEOS_DEPLOYMENT_TARGET = 26.0; CODE_SIGN_STYLE = Automatic; SWIFT_EMIT_LOC_STRINGS = YES; SDKROOT = iphoneos; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; INFOPLIST_KEY_UILaunchScreen_Generation = YES; INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"; INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"; ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor; INFOPLIST_KEY_CFBundleDisplayName = TravelFrames;};};

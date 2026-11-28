@@ -9,12 +9,70 @@ final class NavigationTests: XCTestCase {
         verifyNavigation(language: "de", title: "Neue Collage", largeText: true)
     }
 
+    func testImportCancelPartialRetryReopenAndDelete() { verifyImport(language: "en") }
+    func testGermanLargeTextImportRecovery() { verifyImport(language: "de", largeText: true) }
+
+    private func verifyImport(language: String, largeText: Bool = false) {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "--ui-testing-reset", "--ui-testing-import", "-AppleLanguages", "(\(language))", "-AppleLocale", language == "de" ? "de_DE" : "en_US"]
+        if largeText { app.launchArguments += ["--ui-testing-large-text", "--ui-testing-dark"] }
+        let counts = language == "de" ? ["0 Fotos hinzugefügt", "1 Foto hinzugefügt", "2 Fotos hinzugefügt", "3 Fotos hinzugefügt"] : ["0 photos added", "1 photo added", "2 photos added", "3 photos added"]
+        app.launch()
+        app.buttons["newCollage"].tap()
+        app.buttons["tool.photos"].tap()
+        app.buttons["fromPhotos"].tap()
+        app.buttons["testPicker.cancel"].tap()
+        XCTAssertEqual(app.staticTexts["importResult"].label, counts[0])
+        app.buttons["fromPhotos"].tap()
+        app.buttons["testPicker.choose"].tap()
+        let result = app.staticTexts["importResult"]
+        expectation(for: NSPredicate(format: "label == %@", counts[1]), evaluatedWith: result)
+        waitForExpectations(timeout: 10)
+        app.buttons["fromFiles"].tap()
+        app.buttons["testPicker.cancel"].tap()
+        XCTAssertEqual(result.label, counts[1])
+        app.buttons["fromFiles"].tap()
+        app.buttons["testPicker.choose"].tap()
+        expectation(for: NSPredicate(format: "label == %@", counts[2]), evaluatedWith: result)
+        waitForExpectations(timeout: 10)
+        let retry = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "retry.")).firstMatch
+        for _ in 0..<5 where !retry.isHittable { app.scrollViews.firstMatch.swipeUp() }
+        XCTAssertTrue(retry.waitForExistence(timeout: 5))
+        attachScreenshot(name: "Partial-import-\(language)-largeText-\(largeText)")
+        retry.tap()
+        app.buttons["testPicker.choose"].tap()
+        expectation(for: NSPredicate(format: "label == %@", counts[3]), evaluatedWith: result)
+        waitForExpectations(timeout: 10)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.terminate()
+        app.launchArguments.removeAll { $0 == "--ui-testing-reset" }
+        app.launch()
+        let recent = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "recentDraft.")).firstMatch
+        XCTAssertTrue(recent.waitForExistence(timeout: 5))
+        recent.tap()
+        let assets = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "asset."))
+        XCTAssertEqual(assets.count, 3)
+        assets.firstMatch.tap()
+        XCTAssertTrue(app.images["originalPhoto"].waitForExistence(timeout: 5))
+        app.buttons[language == "de" ? "Schließen" : "Close"].tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "deleteDraft.")).firstMatch.tap()
+        let confirmation = app.buttons.matching(NSPredicate(format: "label == %@ AND NOT (identifier BEGINSWITH %@)", language == "de" ? "Entwurf löschen" : "Delete draft", "deleteDraft.")).firstMatch
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        confirmation.tap()
+        XCTAssertTrue(app.buttons["newCollage"].exists)
+        expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: recent)
+        waitForExpectations(timeout: 5)
+    }
+
     private func verifyNavigation(language: String, title: String, largeText: Bool = false) {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         defer { XCUIDevice.shared.orientation = .portrait }
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-testing", "-AppleLanguages", "(\(language))", "-AppleLocale", language == "de" ? "de_DE" : "en_US"]
+        app.launchArguments = ["--ui-testing", "--ui-testing-reset", "-AppleLanguages", "(\(language))", "-AppleLocale", language == "de" ? "de_DE" : "en_US"]
         if largeText {
             app.launchArguments += ["--ui-testing-dark", "--ui-testing-large-text"]
         } else {

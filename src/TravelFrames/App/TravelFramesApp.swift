@@ -2,7 +2,18 @@ import SwiftUI
 
 @main
 struct TravelFramesApp: App {
-    @State private var session = DraftSession()
+    @State private var session = makeSession()
+
+    private static func makeSession() -> DraftSession {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("--ui-testing") {
+            let root = URL.applicationSupportDirectory.appending(path: "TravelFrames/UITestDrafts")
+            if ProcessInfo.processInfo.arguments.contains("--ui-testing-reset") { try? FileManager.default.removeItem(at: root) }
+            return DraftSession(store: DraftStore(root: root))
+        }
+        #endif
+        return DraftSession()
+    }
 
     var body: some Scene {
         WindowGroup {
