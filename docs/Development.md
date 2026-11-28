@@ -1,4 +1,4 @@
-# Development and Phase 2 handoff
+# Development and Phase 3 handoff
 
 TravelFrames requires Xcode 26+ with an installed iOS 26+ simulator runtime.
 The app uses Swift 6 and supports iPhone and iPad. Open
@@ -56,73 +56,126 @@ xcodebuild test -project src/TravelFrames.xcodeproj -scheme TravelFrames \
 The script propagates the xcodebuild exit status, including test failures.
 Local result bundles are in the ignored `build/` directory. If no suitable runtime exists,
 the script fails with an installation hint; install one in Xcode Settings >
-Components and rerun. No test accesses Photos, Files, a network or an account.
+Components and rerun. Tests use local generated images and injected picker results, without accessing personal libraries, mounted drives, a network or an account.
 
 ## Current flow and architecture
 
-Overview → **New Collage / Neue Collage** → empty editor → native Back.
-`App/TravelFramesApp.swift` retains the authoritative `Models/DraftSession.swift`.
-The session allocates draft identity on creation and rejects repeated creation
-while a draft is open. Closing drops the draft; reopening starts a new identity.
-Drafts are intentionally in memory and do not survive restart.
+Overview → **New Collage / Neue Collage** → editor → **Photos / Fotos** →
+**From Photos / Aus Fotos** or **From Files / Aus Dateien**. Multiple successive
+selections share the same draft. Return with native Back and reopen a recent
+draft. Tap an imported thumbnail to open its app-owned original. Remove an item
+in the Photos tool, or delete a draft from the overview after native destructive
+confirmation. Empty and one-photo drafts are supported.
 
-`Views/OverviewView.swift` binds navigation to that authoritative session and
-restores accessibility focus to the creation button after returning.
-`Views/EditorView.swift` renders an empty canvas, selected tool and truthful
-placeholder descriptions. It has no enabled export or pretend save operation.
-The navigation trailing area is available for future save controls.
+`DraftSession` owns active draft identity, recent drafts, selected tool and import
+progress. Navigation uses stable draft IDs, so manifest updates do not change the
+navigation identity. Inspector expansion and picker/detail presentation belong
+to the views. The existing width/height/Dynamic Type presentation rule remains:
+an inspector requires 1000 points of width, 500 of height and standard text;
+otherwise a scrollable panel appears below the canvas.
 
-An inspector needs at least 1000 points of available width and 500 points of
-height, with standard Dynamic Type. Otherwise the scrollable tool panel sits
-below the canvas. This deliberately keeps an iPad mini in portrait compact.
-Wide layouts reserve 300 points for a collapsible inspector. Its expansion is
-view state; draft identity and selected tool are independent of presentation.
-Accessibility sizes always use the compact panel. The controls can stack when
-their labels need more width, and the panel scrolls in shallow windows.
+`PhotoPicker` uses PHPicker's ordered image selection and current representation,
+without requesting broad Photos authorization. Its provider callback copies the
+full representation before the provider can revoke its temporary URL. The
+transfer copy is removed after processing. Cloud-only items must first become
+available through their system provider for offline import to succeed.
+`FilesPicker` permits document-provider locations, including attached storage,
+and assigns a deterministic URL order once per batch because Files does not
+promise selection order. `DraftStore` balances successful security-scope access
+and coordinates each source read while making the app-owned copy. Sources are
+never mutated or deleted.
 
-`Resources/Assets.xcassets` owns the adaptive warm gray/charcoal workspace,
-tool surface, empty canvas and terracotta accent. The canvas surface is currently
-a UI resource; a future exported background must be a separate document value.
-`Resources/Localizable.xcstrings` supplies English and German visible strings
-and accessibility labels. There are no count-based strings requiring plurals
-in this phase. Native navigation supplies localized back behavior. Buttons use
-native keyboard/focus behavior and selection includes a checkmark and selected
-accessibility trait. Native controls honor Reduce Motion/Transparency.
+Six item slots are available, including pending/failed items. Capacity appears
+before selection; Photos limits selection and an oversized Files batch is
+rejected with an explanation, leaving the draft unchanged. Remove a failed item
+to release its slot. Retry reopens the corresponding picker for one affected
+item, keeping its ID and position; successful items are never re-imported by a
+retry. Re-select the affected file after a drive disconnect. A deliberate new
+import gets a new ID even when filenames match. Cancellation returns an empty
+selection and does not write the draft. Closing the editor during processing
+allows the current batch to finish; completed items are durable independently.
 
-## Verification and visual review
+## Storage format and recovery
 
-`DraftSessionTests` covers duplicate creation, closure, a fresh subsequent draft,
-selected-tool lifetime and compact/wide/shallow/accessibility layout decisions.
-`NavigationTests` uses stable identifiers in English and German, verifies draft
-identity and selection through rotation, and collapses/reopens the wide iPad
-inspector. A third test exercises German, dark appearance and accessibility text.
-Appearance/text launch overrides exist only in Debug and never add draft data.
+`Services/DraftStore.swift` serializes disk mutations in an actor, away from the
+UI actor. Processing is bounded to one item at a time, including provider
+transfers. Application Support contains `TravelFrames/Drafts/<draft UUID>/`:
 
-For a representative regression, open a draft, choose Photos, rotate a tablet
-to landscape, collapse/reopen tools, then return to portrait. Both the canvas
-identity and Photos selection must survive. Returning to the overview must make
-New Collage reachable again. The automated tests perform these actions.
+- `draft.json`: atomic Codable JSON, `schemaVersion: 1`, stable draft ID,
+  modification date and ordered `items`. Each item has a UUID, useful display
+  name, source kind, optional completed `asset`, and optional failure code.
+  Pending means neither asset nor failure is set. Provider URLs and Photos
+  identifiers are not persisted.
+- `originals/<asset UUID>`: original, unchanged JPEG, HEIC or PNG bytes. The
+  extensionless relative path is independent of filenames and display names.
+  ImageIO verifies the actual type, completion status and positive dimensions,
+  then successfully decodes an orientation-aware thumbnail before publication.
+  Directories and symbolic links are rejected before copying.
+- `thumbnails/<asset UUID>.jpg`: regenerable, upright previews bounded to
+  480 pixels. They are colocated with the draft for bounded cleanup. They are
+  not authoritative originals and can be regenerated on reopening.
 
-Previews beside the views provide an empty German overview, a narrow German
-accessibility/dark editor and wide open/collapsed inspectors, using the same
-fixed draft fixture. Previews are source fixtures; they are not evidence that
-they were rendered. See `docs/Verification.md` for checks actually run.
+The pending record is committed before loading a provider. Each source is copied
+to a unique `.staging` file, inspected, and moved to its final UUID path before an
+atomic manifest write publishes it. A write failure removes that item's local
+bytes and preserves previous items. On relaunch, unreferenced originals and
+staging files are removed within each readable owning draft. Pending items turn
+into retryable interrupted results. A crash after the copy but before manifest
+publication therefore returns to the last committed manifest rather than
+claiming the orphan as an imported photo. Missing referenced originals become
+retryable. Unsupported schemas are retained untouched and omitted from the
+current overview; no migration from Phase 1 is needed because it had no disk
+format. Thumbnails are regenerated when absent. A malformed manifest is retained
+for diagnosis rather than deleted.
 
-For manual review, use an iPad mini in German with large text and VoiceOver.
-Check navigation → canvas → tools reading order, focus after Back, safe areas,
-keyboard traversal, light/dark appearance and a narrow multitasking window.
-Confirm the canvas boundary stays visible while scrolling the tool panel.
-Automated rotation coverage does not replace real multitasking or VoiceOver
-review.
+The store never awaits a provider during a disk mutation. Deletion is serialized
+with copies, and a late provider completion must read an existing manifest;
+it cannot recreate a deleted directory. The session also ignores late updates
+for deleted IDs. Independent drafts always own independent original copies.
 
-## Phase 2 integration points
+## Phase 3 asset contract
 
-Extend `CollageDraft` with actual imported asset references. Keep allocation and
-active-draft ownership in `DraftSession`; add real Photos and Files actions in
-the Photos branch of `EditorView`. Imported data must be shared by both compact
-and wide presentations. Add an injectable import boundary when implementing
-repeatable cancellation/failure tests. Persistence, permissions and decoding
-belong to that later work; there is no placeholder service to replace now.
+Use `CollageDraft.id`, ordered `items` and `assets` (completed items in the same
+order), and `PhotoAsset.id`. `PhotoAsset.original` is relative to its draft.
+`pixelWidth` and `pixelHeight` describe the original encoded raster;
+`orientation` is the ImageIO/EXIF value 1–8, including mirrored orientations.
+`displayedWidth` and `displayedHeight` swap axes for values 5–8. Preserve the
+orientation transformation when laying out or exporting originals. Thumbnail
+pixel dimensions are separate and must never determine export resolution.
+The canvas surface remains an interface resource; a later exported background
+must be an independent document value. Layout suggestions and collage export
+are outside this phase.
 
-All Git operations belong to the developer. Review working-tree edits, then
-initiate commits, pushes and pull requests yourself.
+## Verification and physical-device procedure
+
+Generated JPEG, HEIC and PNG fixtures live only in temporary test directories.
+Unit tests use the same Photos provider adapter and production store, verify
+original raster dimensions after removing provider files, regenerate a portrait
+thumbnail, inject a manifest failure and exercise a deliberate orphan recovery
+point. Other cases cover truncated inputs, missing sources, per-item retry,
+duplicate filenames, cancellation, capacity and deletion isolation.
+
+The Debug-only deterministic picker feeds editor actions into the production
+copy and persistence path. UI tests cancel each source, import in succession,
+recover a partial result, relaunch, open the original and delete the draft.
+`--ui-testing` uses a separate app-owned test store; only
+`--ui-testing-reset` clears that store. Phase 1 English/German, rotation,
+inspector and large-text navigation tests remain in the suite. Fixture generation
+is never enabled in normal production launches. Previews include a German
+large-text partial result built from the production item model.
+
+Physical checks remain necessary:
+
+1. On an iPad mini, select a local portrait HEIC from Photos, then a JPEG from
+   an attached SSD/SD card using Files, into the same draft.
+2. Confirm the portrait is upright. Disconnect the drive, quit the app, enable
+   airplane mode, relaunch, reopen the draft and open both originals.
+3. Reconnect and select three files; disconnect during the second copy. Verify
+   completed items persist and re-select only failed items. Confirm no duplicate
+   completed records, then delete the draft and inspect the unchanged sources.
+4. Check German recovery actions, VoiceOver focus after both picker dismissals,
+   large text, narrow multitasking windows, keyboard traversal and safe areas.
+
+See `docs/Verification.md` for commands and observed evidence. Simulator inputs
+do not establish real peripheral/provider behavior. Hosted CI runs on the next
+developer-controlled pull request. All Git operations belong to the developer.

@@ -1,3 +1,118 @@
+# Phase 2 verification — 2026-11-28
+
+The app now imports Photos and Files selections into durable local drafts,
+shows recent drafts, opens originals, retries individual failed selections and
+deletes only the selected draft's app-owned data. Stable item IDs preserve
+selection order across retries and relaunches. Originals retain original raster
+dimensions and orientation; bounded upright thumbnails are regenerable.
+
+Principal changes are in `Services/DraftStore.swift`, `Services/PhotoPickers.swift`,
+`Models/DraftSession.swift`, `Views/EditorView.swift`, `Views/OverviewView.swift`,
+the English/German String Catalog, app startup and both test targets. The shared
+scheme includes the new sources; the unsigned CI command remains unchanged.
+`docs/Development.md` documents schema version 1, recovery and the Phase 3
+contract. `AGENTS.md` now describes the implemented persistence boundary.
+
+## Automated evidence
+
+Toolchain: Xcode 27.2 (27B52), selected per command with
+`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`. Deployment target
+remains iOS/iPadOS 26.0. The machine-wide Xcode selection is unchanged.
+
+| Command/check | Observed result |
+| --- | --- |
+| CI's exact unsigned `xcodebuild test -project src/TravelFrames.xcodeproj -scheme TravelFrames -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' CODE_SIGNING_ALLOWED=NO` | Passed: 10 unit + 5 UI tests, zero failures; iPhone 17 / iOS 27.2 |
+| `bash scripts/test.sh iPhone` | Passed: 10 unit + 5 UI tests, zero failures; iPhone 17e / iOS 27.2; Debug/Release bundle identifiers correct |
+| `bash scripts/test.sh iPad` | Passed: 10 unit + 5 UI tests, zero failures; iPad mini (A20 Pro) / iOS 27.2; Debug/Release bundle identifiers correct |
+| Release `xcodebuild build`, generic iOS Simulator, unsigned | Passed |
+| Project plist lint, String Catalog JSON parsing, `bash -n scripts/test.sh`, `git diff --check` | Passed |
+| `xcodebuild -showdestinations` and `xcrun simctl list devices available` | Installed compatible phone and tablet simulators discovered |
+
+The iPhone script result bundle is `build/Tests-20261128-205830.xcresult`.
+The final iPad result bundle is `build/Tests-20261128-210131.xcresult`.
+The subsequent Files directory/link validation is included in the final tablet
+and CI reruns.
+
+The passing CI-equivalent result bundle is
+`/Users/sebastianjensen/Library/Developer/Xcode/DerivedData/TravelFrames-fvkuzgzdfhsivzfjvtslibzgsszr/Logs/Test/Test-TravelFrames-2026.11.28_21-03-54-+0100.xcresult`.
+Xcode reported approximately 168 seconds for that test operation, including
+startup; this is local execution, not hosted CI timing. The workflow and shared
+scheme still run both unit and UI targets without signing.
+
+The Release command used `-configuration Release -destination
+'generic/platform=iOS Simulator' -derivedDataPath
+/tmp/travelframes-phase2-release CODE_SIGNING_ALLOWED=NO` with the same project
+and scheme. Both device scripts also assert the main app bundle identifier in
+Debug and Release. All commands use the `DEVELOPER_DIR` above.
+
+Screenshots exported from the passing phone and final iPad result bundles were
+visually inspected.
+The German dark/large-text partial result keeps both successful thumbnails
+visible while the tool panel scrolls to the failed filename and wrapped retry
+action. The failure icon and completed thumbnails distinguish outcomes.
+This is simulator screenshot evidence. It does not replace the pending
+VoiceOver or physical-device checks below.
+
+Ten unit tests cover the existing shell and the new persistence behavior:
+
+- Mixed Photos-provider HEIC plus Files JPEG, with separate import sessions,
+  unchanged first asset ID, original 120 × 80 encoded dimensions and 80 × 120
+  oriented dimensions. The test removes the source directory, creates a new
+  store instance, opens both full-resolution originals and regenerates a missing
+  upright portrait thumbnail.
+- Partial success with a truncated PNG and duplicate JPEG display names carrying
+  distinct IDs and content; targeted retry preserves all item IDs and positions,
+  adds exactly one asset and rejects a repeated retry of a completed item.
+- Missing second source in a three-item batch, successful earlier/later items,
+  repaired-source retry, and deletion isolation across two drafts.
+- A finalized unreferenced original and abandoned staging file at the deliberate
+  copy-before-manifest interruption point. Reopening removes both, restores the
+  pending item as interrupted and leaves source data untouched.
+- Injected failure immediately before manifest publication, plus empty, directory, symbolic-link and
+  non-image inputs, zero/one-photo reopening and over-capacity rejection.
+- Deletion while a provider is suspended: its late completion cannot recreate
+  the disk directory or overview row.
+
+Five UI tests retain Phase 1 English/German rotation, inspector and accessibility
+navigation coverage. Two import flows (English and German with large text/dark
+appearance) exercise canceling each picker, successive imports, a partial result,
+targeted retry, relaunch from the same store, opening an original, native delete
+confirmation and removal from the overview. The Debug-only deterministic picker
+feeds the production copy/store path and uses an isolated test store.
+
+An overlapping tablet/phone run encountered simulator automation failures around
+relaunch and was stopped; device-script runs are verified sequentially.
+Initial UI runs exposed inherited accessibility identifiers and an ambiguous
+query for the destructive confirmation button. Identifiers are now attached to
+the intended controls, and the test targets the actual confirmation. The dialog
+captures its draft through `presenting:`. Imports start after sheet dismissal so
+capacity/storage feedback can be presented reliably. Intentional corrupt-image
+fixtures can emit ImageIO decode diagnostics; those tests assert a per-item
+failure and consistent manifest.
+
+## Acceptance limits and physical checks
+
+The real Photos UI, cloud-only providers, security-scoped external volumes and
+cable removal need physical verification. The automated Photos test exercises
+an NSItemProvider representation; the Files tests use temporary local provider
+paths and injected failures. They do not establish actual drive behavior.
+The step-by-step physical iPad mini/offline/SSD procedure is in
+`docs/Development.md`. Those steps remain **pending**.
+
+Issue #2’s draft-deletion acceptance checkbox was marked complete after unit and
+English/German UI verification on phone and tablet. The three criteria involving
+real Photos/drive selection or disconnection remain unchecked pending the
+physical procedure, although their software paths have automated coverage.
+The issue remains open.
+
+Also pending: real VoiceOver focus and keyboard traversal, iPad multitasking,
+iOS 26 runtime/device coverage, and hosted GitHub Actions execution after a
+developer-controlled push/PR. No commits, branches, pushes, PRs or issue-state
+changes were performed. Preview fixtures were supplied, including the German
+partial-import state; previews were not rendered as acceptance evidence.
+
+---
+
 # Phase 1 verification — 2026-11-28
 
 The results below record the original device-matrix verification. CI has since
