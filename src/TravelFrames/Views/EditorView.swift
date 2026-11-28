@@ -101,23 +101,20 @@ struct EditorView: View {
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.primary)
                 } else {
-                    GeometryReader { available in
-                        let rows = max(1, Int(ceil(Double(current.assets.count) / 3)))
-                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 0)), count: 3), spacing: 8) {
-                            ForEach(current.items.filter { $0.asset != nil }) { item in
-                                Button { inspecting = item } label: {
-                                    AssetThumbnail(url: session.store.thumbnailURL(item.id, draftID: draft.id))
-                                        .frame(maxWidth: .infinity)
-                                        .frame(height: max(20, (available.size.height - 24) / CGFloat(rows) - 8))
-                                }
-                                .accessibilityLabel(Text(verbatim: item.displayName))
-                                .accessibilityIdentifier("asset.\(item.id)")
-                            }
-                        }.padding(12)
+                    if let composition = current.composition {
+                        CollagePreview(composition: composition, draft: current, store: session.store) { id in
+                            inspecting = current.items.first { $0.id == id }
+                        }
+                    } else if let item = current.items.first(where: { $0.asset != nil }) {
+                        Button { inspecting = item } label: {
+                            AssetThumbnail(url: session.store.thumbnailURL(item.id, draftID: draft.id))
+                        }
+                        .accessibilityLabel(Text(verbatim: item.displayName))
+                        .accessibilityIdentifier("asset.\(item.id)")
                     }
                 }
             }
-            .aspectRatio(1, contentMode: .fit)
+            .aspectRatio(current.ratio.aspect, contentMode: .fit)
             .overlay(Rectangle().stroke(.primary.opacity(0.2), lineWidth: 1))
             .padding(20)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -147,8 +144,7 @@ struct EditorView: View {
                 Group {
                     switch session.selectedTool {
                     case .layout:
-                        Text("Layout tools will appear here when templates are available.")
-                            .accessibilityIdentifier("toolDescription")
+                        layoutControls
                     case .photos:
                         photoControls
                     case .style:
@@ -163,6 +159,56 @@ struct EditorView: View {
         }
         .background(Color("ToolSurface"))
         .accessibilitySortPriority(1)
+    }
+
+    private var layoutControls: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Picker("Canvas format", selection: Binding(get: { current.ratio }, set: { ratio in
+                Task { await session.chooseLayout(ratio: ratio, draftID: draft.id) }
+            })) {
+                ForEach(CanvasRatio.allCases) { ratio in Text(LocalizedStringKey(ratio.title)).tag(ratio) }
+            }
+            .pickerStyle(.menu)
+            .accessibilityIdentifier("canvasRatio")
+            if current.assets.count < 2 {
+                Text("Add at least two photos for layout suggestions.")
+                Button { session.selectedTool = .photos } label: { Label("Add photos", systemImage: "photo.badge.plus") }
+                    .accessibilityIdentifier("layoutImport")
+            } else {
+                ScrollView(.horizontal) {
+                    HStack(alignment: .top, spacing: 12) {
+                        ForEach(CollageLayout.suggestions(assets: current.assets, ratio: current.ratio)) { suggestion in
+                            let selected = current.composition?.id == suggestion.id
+                            // Preserve the saved assignment even when a new ratio reranks candidates.
+                            let preview = selected ? (current.composition ?? suggestion) : suggestion
+                            Button {
+                                if !selected {
+                                    Task { await session.chooseLayout(suggestion.id, draftID: draft.id) }
+                                }
+                            } label: {
+                                VStack(spacing: 6) {
+                                    CollagePreview(composition: preview, draft: current, store: session.store)
+                                        .frame(width: 100, height: 100 / current.ratio.aspect)
+                                        .overlay(Rectangle().stroke(selected ? Color.accentColor : .secondary, lineWidth: selected ? 3 : 1))
+                                    Label {
+                                        Text(LocalizedStringKey(suggestion.name))
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    } icon: {
+                                        Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                                    }
+                                    .frame(width: 120, alignment: .leading)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text(LocalizedStringKey(suggestion.name)))
+                            .accessibilityAddTraits(selected ? .isSelected : [])
+                            .accessibilityIdentifier("layout.\(suggestion.id)")
+                        }
+                    }.padding(4)
+                }
+            }
+        }
     }
 
     private func picked(_ selections: [ImportSelection]) {
@@ -205,6 +251,9 @@ struct EditorView: View {
                         Text(verbatim: item.displayName).lineLimit(2)
                             .accessibilityLabel(Text(verbatim: item.displayName))
                     } icon: { Image(systemName: item.asset != nil ? "checkmark.circle" : "exclamationmark.triangle") }
+                    if item.asset != nil {
+                        Button { inspecting = item } label: { Text("Open photo") }
+                    }
                     if let failure = item.failure {
                         Text(failure.message)
                         Button("Select again to retry") { retryID = item.id; picker = item.source }
@@ -353,4 +402,113 @@ private struct OriginalPhoto: View {
     return NavigationStack { EditorView(session: session, draft: draft) }
 }
 
+#endif
+
+/// One drawing path for suggestions and canvas. Upright previews are clipped once.
+private struct CollagePreview: View {
+    let composition: LayoutSuggestion
+    let draft: CollageDraft
+    let store: DraftStore
+    var inspect: ((UUID) -> Void)? = nil
+    var body: some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .topLeading) {
+                ForEach(Array(composition.assetIDs.enumerated()), id: \.element) { index, id in
+                    let rect = composition.frames[index].rect(in: geometry.size)
+                    Group {
+                        if let inspect {
+                            Button { inspect(id) } label: { photo(id, size: rect.size) }
+                                .accessibilityLabel(Text(verbatim: draft.items.first { $0.id == id }?.displayName ?? ""))
+                                .accessibilityIdentifier("asset.\(id)")
+                        } else { photo(id, size: rect.size).accessibilityHidden(true) }
+                    }
+                    .frame(width: rect.width, height: rect.height)
+                    .offset(x: rect.minX, y: rect.minY)
+                }
+            }
+            .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
+            .clipped()
+        }
+    }
+    private func photo(_ id: UUID, size: CGSize) -> some View {
+        LayoutPhoto(store: store, draftID: draft.id, asset: draft.assets.first { $0.id == id }, size: size, maxPixels: inspect == nil ? 480 : 1440)
+    }
+}
+
+private struct LayoutPhoto: View {
+    let store: DraftStore
+    let draftID: UUID
+    let asset: PhotoAsset?
+    let size: CGSize
+    let maxPixels: Int
+    @State private var image: UIImage?
+    var body: some View {
+        Group {
+            if let image { Image(uiImage: image).resizable().scaledToFill() }
+            else { Color("Canvas").overlay(Image(systemName: "photo").accessibilityLabel("Preview unavailable")) }
+        }
+        .frame(width: size.width, height: size.height).clipped()
+        .task(id: asset?.id) {
+            guard let asset else { return }
+            image = await LayoutImageCache.shared.image(store: store, draftID: draftID, asset: asset, maxPixels: maxPixels)
+        }
+    }
+}
+
+/// Bounded decoded upright previews; the actor store regenerates a purged disk cache.
+@MainActor private final class LayoutImageCache {
+    static let shared = LayoutImageCache()
+    private let cache = NSCache<NSString, UIImage>()
+    init() { cache.totalCostLimit = 24 * 1024 * 1024 }
+    func image(store: DraftStore, draftID: UUID, asset: PhotoAsset, maxPixels: Int) async -> UIImage? {
+        let url = store.thumbnailURL(asset.id, draftID: draftID)
+        let key = "\(url.path)-\(maxPixels)" as NSString
+        if let image = cache.object(forKey: key) { return image }
+        guard let data = await store.previewData(asset, draftID: draftID, maxPixels: maxPixels), let image = UIImage(data: data) else { return nil }
+        cache.setObject(image, forKey: key, cost: Int(image.size.width * image.size.height * 4))
+        return image
+    }
+}
+
+#if DEBUG
+#Preview("Two portraits · light", traits: .fixedLayout(width: 375, height: 667)) {
+    layoutFixturePreview(count: 2, ratio: .portrait).preferredColorScheme(.light)
+}
+#Preview("Harbor and details · dark", traits: .fixedLayout(width: 744, height: 1133)) {
+    layoutFixturePreview(count: 3, ratio: .portrait).preferredColorScheme(.dark)
+}
+#Preview("Six mixed · narrow mini · German story", traits: .fixedLayout(width: 500, height: 900)) {
+    layoutFixturePreview(count: 6, ratio: .story).environment(\.locale, Locale(identifier: "de"))
+}
+
+/// Neutral local fixtures with stable identities and visible circles/seams.
+@MainActor private func layoutFixturePreview(count: Int, ratio: CanvasRatio) -> some View {
+    let draftID = UUID(uuidString: "00000000-0000-0000-0000-000000000030")!
+    let store = DraftStore(root: URL.temporaryDirectory.appending(path: "TravelFramesLayoutPreviews/\(count)"))
+    let session = DraftSession(store: store)
+    var draft = CollageDraft(id: draftID)
+    draft.canvasRatio = ratio
+    try? FileManager.default.createDirectory(at: store.directory(draftID).appending(path: "thumbnails"), withIntermediateDirectories: true)
+    for index in 0..<count {
+        let id = UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", index + 101))!
+        let sizes = count == 2 ? [CGSize(width: 160, height: 240)] : [CGSize(width: 320, height: 160), CGSize(width: 160, height: 240), CGSize(width: 200, height: 200)]
+        let size = sizes[index % sizes.count]
+        let image = UIGraphicsImageRenderer(size: size).image { context in
+            let cg = context.cgContext
+            UIColor(white: 0.25 + Double(index) * 0.1, alpha: 1).setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+            UIColor.white.setStroke(); cg.setLineWidth(4)
+            cg.strokeEllipse(in: CGRect(x: size.width / 2 - 35, y: size.height / 2 - 35, width: 70, height: 70))
+            UIColor.systemOrange.setFill()
+            context.fill(CGRect(x: 8, y: 8, width: 12, height: size.height - 16))
+            (String(UnicodeScalar(65 + index)!) as NSString).draw(at: CGPoint(x: 28, y: 12), withAttributes: [.font: UIFont.systemFont(ofSize: 28), .foregroundColor: UIColor.white])
+        }
+        try? image.jpegData(compressionQuality: 0.9)?.write(to: store.thumbnailURL(id, draftID: draftID))
+        let asset = PhotoAsset(id: id, original: "originals/\(id)", pixelWidth: Int(size.width), pixelHeight: Int(size.height), orientation: 1)
+        draft.items.append(ImportItem(id: id, displayName: "Fixture \(index + 1)", source: .files, asset: asset))
+    }
+    draft.reconcileLayout()
+    session.open(draft)
+    return NavigationStack { EditorView(session: session, draft: draft) }
+}
 #endif

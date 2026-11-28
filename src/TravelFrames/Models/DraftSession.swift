@@ -69,6 +69,11 @@ final class DraftSession {
         } catch { errorMessage = String(localized: "Draft storage is unavailable. Try again.") }
     }
 
+    func chooseLayout(_ templateID: String? = nil, ratio: CanvasRatio? = nil, draftID: UUID) async {
+        do { update(try await store.setLayout(draftID: draftID, templateID: templateID, ratio: ratio)) }
+        catch { errorMessage = String(localized: "Draft storage is unavailable. Try again.") }
+    }
+
     func remove(_ itemID: UUID, draftID: UUID) async {
         do { update(try await store.removeItem(itemID, draftID: draftID)) }
         catch { errorMessage = String(localized: "Draft storage is unavailable. Try again.") }

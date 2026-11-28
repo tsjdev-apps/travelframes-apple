@@ -33,6 +33,11 @@ struct CollageDraft: Identifiable, Codable, Hashable, Sendable {
     var schemaVersion = 1
     var updatedAt = Date()
     var items: [ImportItem] = []
+    var canvasRatio: CanvasRatio? = nil
+    var layout: LayoutSelection? = nil
+    var ratio: CanvasRatio { canvasRatio ?? .portrait }
+    var composition: LayoutSuggestion? { CollageLayout.resolved(assets: assets, ratio: ratio, selection: layout) }
+    mutating func reconcileLayout() { layout = composition?.selection }
     var assets: [PhotoAsset] { items.compactMap(\.asset) }
     var remainingCapacity: Int { max(0, 6 - items.count) }
 }
@@ -113,6 +118,7 @@ actor DraftStore {
                     draft.items[index].failure = .interrupted
                 }
             }
+            draft.reconcileLayout()
             try write(draft)
             drafts.append(draft)
         }
@@ -174,6 +180,7 @@ actor DraftStore {
             draft.items[index].asset = PhotoAsset(id: itemID, original: original, pixelWidth: metadata.0, pixelHeight: metadata.1, orientation: metadata.2)
             draft.items[index].failure = nil
             draft.updatedAt = Date()
+            draft.reconcileLayout()
             do { try write(draft) } catch { throw ImportFailure.storage }
             return draft
         } catch {
@@ -181,6 +188,17 @@ actor DraftStore {
             try? fileManager.removeItem(at: thumbnail)
             throw error
         }
+    }
+
+    func previewData(_ asset: PhotoAsset, draftID: UUID, maxPixels: Int = 480) -> Data? {
+        if maxPixels > 480, let data = try? thumbnailData(originalURL(asset, draftID: draftID), maxPixels: maxPixels) {
+            return data
+        }
+        let url = thumbnailURL(asset.id, draftID: draftID)
+        if !fileManager.fileExists(atPath: url.path) {
+            try? makeThumbnail(originalURL(asset, draftID: draftID), destination: url)
+        }
+        return try? Data(contentsOf: url)
     }
 
     private func inspect(_ url: URL) throws -> (Int, Int, Int) {
@@ -195,16 +213,22 @@ actor DraftStore {
     }
 
     private func makeThumbnail(_ url: URL, destination: URL) throws {
+        try thumbnailData(url, maxPixels: 480).write(to: destination, options: .atomic)
+    }
+
+    private func thumbnailData(_ url: URL, maxPixels: Int) throws -> Data {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
               let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
                 kCGImageSourceCreateThumbnailFromImageAlways: true,
                 kCGImageSourceCreateThumbnailWithTransform: true,
-                kCGImageSourceThumbnailMaxPixelSize: 480,
+                kCGImageSourceThumbnailMaxPixelSize: maxPixels,
                 kCGImageSourceShouldCacheImmediately: true
               ] as CFDictionary), CGImageSourceGetStatusAtIndex(source, 0) == .statusComplete else { throw ImportFailure.invalidImage }
-        guard let writer = CGImageDestinationCreateWithURL(destination as CFURL, UTType.jpeg.identifier as CFString, 1, nil) else { throw ImportFailure.storage }
+        let data = NSMutableData()
+        guard let writer = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else { throw ImportFailure.storage }
         CGImageDestinationAddImage(writer, image, nil)
         guard CGImageDestinationFinalize(writer) else { throw ImportFailure.storage }
+        return data as Data
     }
 
     func removeItem(_ itemID: UUID, draftID: UUID) throws -> CollageDraft {
@@ -212,9 +236,24 @@ actor DraftStore {
         let removed = draft.items.first { $0.id == itemID }
         draft.items.removeAll { $0.id == itemID }
         draft.updatedAt = Date()
+        draft.reconcileLayout()
         try write(draft) // Commit references before deleting bytes.
         if let asset = removed?.asset { try? fileManager.removeItem(at: originalURL(asset, draftID: draftID)) }
         try? fileManager.removeItem(at: thumbnailURL(itemID, draftID: draftID))
+        return draft
+    }
+
+    func setLayout(draftID: UUID, templateID: String? = nil, ratio: CanvasRatio? = nil) throws -> CollageDraft {
+        var draft = try read(draftID)
+        if let ratio { draft.canvasRatio = ratio }
+        if let templateID {
+            guard let suggestion = CollageLayout.suggestions(assets: draft.assets, ratio: draft.ratio)
+                .first(where: { $0.id == templateID }) else { throw ImportFailure.storage }
+            draft.layout = suggestion.selection
+        }
+        draft.reconcileLayout()
+        draft.updatedAt = Date()
+        try write(draft)
         return draft
     }
 
