@@ -1,6 +1,22 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%lld × %lld pixels" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld × %lld Pixel"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld × %lld pixels"
+          }
+        }
+      }
+    },
     "%lld photo slots remaining" : {
       "localizations" : {
         "de" : {
@@ -153,6 +169,38 @@
         }
       }
     },
+    "Allow adding photos in Settings to save this collage. Your draft is still editable." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlaube in den Einstellungen das Hinzufügen von Fotos, um diese Collage zu sichern. Dein Entwurf bleibt bearbeitbar."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow adding photos in Settings to save this collage. Your draft is still editable."
+          }
+        }
+      }
+    },
+    "An original photo is unavailable. Replace the affected photo in Photos and try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Originalfoto ist nicht verfügbar. Ersetze das betroffene Foto im Werkzeug „Fotos“ und versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An original photo is unavailable. Replace the affected photo in Photos and try again."
+          }
+        }
+      }
+    },
     "Balanced grid" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -171,7 +219,6 @@
       }
     },
     "Cancel" : {
-      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -269,6 +316,22 @@
         }
       }
     },
+    "Checking Photos access…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotozugriff wird geprüft …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking Photos access…"
+          }
+        }
+      }
+    },
     "Choose Photos to add images." : {
       "localizations" : {
         "de" : {
@@ -330,6 +393,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Collage draft"
+          }
+        }
+      }
+    },
+    "Collage saved to Photos." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collage in Fotos gesichert."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collage saved to Photos."
           }
         }
       }
@@ -540,6 +619,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hide tools"
+          }
+        }
+      }
+    },
+    "Image format" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildformat"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image format"
           }
         }
       }
@@ -827,6 +922,22 @@
         }
       }
     },
+    "Open Settings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Settings"
+          }
+        }
+      }
+    },
     "Opening photo…" : {
       "localizations" : {
         "de" : {
@@ -925,6 +1036,22 @@
         }
       }
     },
+    "Photos could not confirm the save. Check available storage before trying again. Your draft is unchanged." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotos konnte das Sichern nicht bestätigen. Prüfe den freien Speicher, bevor du es erneut versuchst. Dein Entwurf ist unverändert."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos could not confirm the save. Check available storage before trying again. Your draft is unchanged."
+          }
+        }
+      }
+    },
     "Portrait 4:5" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -986,6 +1113,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove photo"
+          }
+        }
+      }
+    },
+    "Rendering collage…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collage wird erstellt …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rendering collage…"
           }
         }
       }
@@ -1066,6 +1209,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Save changes"
+          }
+        }
+      }
+    },
+    "Save to Photos" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Fotos sichern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save to Photos"
+          }
+        }
+      }
+    },
+    "Saving to Photos is restricted on this device. Your draft is still editable. Try again when access is available." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Sichern in Fotos ist auf diesem Gerät eingeschränkt. Dein Entwurf bleibt bearbeitbar. Versuche es erneut, wenn der Zugriff verfügbar ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saving to Photos is restricted on this device. Your draft is still editable. Try again when access is available."
+          }
+        }
+      }
+    },
+    "Saving to Photos…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird in Fotos gesichert …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saving to Photos…"
           }
         }
       }
@@ -1213,6 +1404,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Swap Photos"
+          }
+        }
+      }
+    },
+    "The collage could not be rendered. Try a smaller crop zoom or replace a damaged photo, then retry." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Collage konnte nicht erstellt werden. Verringere den Ausschnittzoom oder ersetze ein beschädigtes Foto und versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The collage could not be rendered. Try a smaller crop zoom or replace a damaged photo, then retry."
           }
         }
       }
@@ -1374,6 +1581,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "TravelFrames"
+          }
+        }
+      }
+    },
+    "Try Again" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut versuchen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try Again"
           }
         }
       }
