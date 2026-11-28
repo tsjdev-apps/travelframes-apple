@@ -91,6 +91,37 @@ final class PhotoImportTests: XCTestCase {
         return url
     }
 
+    func testLayoutPersistsThroughProductionStoreAndCountChanges() async throws {
+        let session = DraftSession(store: store)
+        await session.createDraft()
+        let id = try XCTUnwrap(session.activeDraft?.id)
+        let source = try fixture("layout.jpg")
+        for _ in 0..<3 {
+            await session.importSelections([ImportSelection(displayName: "Photo", source: .files) {
+                ImportRepresentation(url: source, temporary: false)
+            }], draftID: id)
+        }
+        let draft = try XCTUnwrap(session.activeDraft)
+        let selected = try XCTUnwrap(CollageLayout.suggestions(assets: draft.assets, ratio: .portrait).last)
+        await session.chooseLayout(selected.id, draftID: id)
+        for ratio in [CanvasRatio.square, .story] {
+            await session.chooseLayout(ratio: ratio, draftID: id)
+            let reopened = try await store.loadAll().first
+            XCTAssertEqual(reopened?.layout, selected.selection)
+            XCTAssertEqual(reopened?.ratio, ratio)
+        }
+        await session.importSelections([], draftID: id)
+        XCTAssertEqual(session.activeDraft?.layout, selected.selection)
+        await session.importSelections([ImportSelection(displayName: "Fourth", source: .files) {
+            ImportRepresentation(url: source, temporary: false)
+        }], draftID: id)
+        let changed = try XCTUnwrap(session.activeDraft)
+        XCTAssertEqual(changed.layout?.assetIDs.count, 4)
+        XCTAssertEqual(Set(changed.layout?.assetIDs ?? []), Set(changed.assets.map(\.id)))
+        let reloaded = try await store.loadAll().first
+        XCTAssertEqual(reloaded?.layout, changed.layout)
+    }
+
     func testMixedSourcesExpireAndReopenFullSizeWithUprightRegeneratedThumbnail() async throws {
         let session = DraftSession(store: store)
         await session.createDraft()
@@ -281,4 +312,96 @@ private actor TransferGate {
         if !started { await withCheckedContinuation { waiting = $0 } }
     }
     func release() { transfer?.resume(); transfer = nil }
+}
+
+@MainActor
+final class CollageLayoutTests: XCTestCase {
+    private func assets(_ count: Int) -> [PhotoAsset] {
+        (0..<count).map { index in
+            PhotoAsset(id: UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", index + 1))!,
+                       original: "unused", pixelWidth: [4000, 3000, 2000][index % 3],
+                       pixelHeight: 2000, orientation: index % 3 == 1 ? 6 : 1)
+        }
+    }
+
+    func testFullCountRatioMatrixCoverageAndDeterministicRanking() throws {
+        for count in 2...6 {
+            for ratio in CanvasRatio.allCases {
+                let photos = assets(count)
+                let suggestions = CollageLayout.suggestions(assets: photos, ratio: ratio)
+                XCTAssertTrue((2...3).contains(suggestions.count))
+                XCTAssertEqual(suggestions, CollageLayout.suggestions(assets: photos, ratio: ratio))
+                XCTAssertEqual(Set(suggestions.map(\.frames)).count, suggestions.count)
+                for suggestion in suggestions {
+                    XCTAssertEqual(suggestion.frames.count, count)
+                    XCTAssertEqual(suggestion.assetIDs.count, count)
+                    XCTAssertEqual(Set(suggestion.assetIDs), Set(photos.map(\.id)))
+                    var area = 0.0
+                    for (index, frame) in suggestion.frames.enumerated() {
+                        XCTAssertTrue([frame.x, frame.y, frame.width, frame.height].allSatisfy(\.isFinite))
+                        XCTAssertGreaterThan(frame.width, 0); XCTAssertGreaterThan(frame.height, 0)
+                        XCTAssertGreaterThanOrEqual(frame.x, 0); XCTAssertGreaterThanOrEqual(frame.y, 0)
+                        XCTAssertLessThanOrEqual(frame.x + frame.width, 1 + 1e-10)
+                        XCTAssertLessThanOrEqual(frame.y + frame.height, 1 + 1e-10)
+                        area += frame.width * frame.height
+                        for other in suggestion.frames.dropFirst(index + 1) {
+                            let overlap = max(0, min(frame.x + frame.width, other.x + other.width) - max(frame.x, other.x))
+                                * max(0, min(frame.y + frame.height, other.y + other.height) - max(frame.y, other.y))
+                            XCTAssertEqual(overlap, 0, accuracy: 1e-10)
+                        }
+                    }
+                    XCTAssertEqual(area, 1, accuracy: 1e-10)
+                }
+            }
+        }
+    }
+
+    func testCropOrientationRankingAndSharedReferenceEdges() throws {
+        let crop = try XCTUnwrap(CollageLayout.crop(source: CGSize(width: 4000, height: 3000), frame: CGSize(width: 200, height: 200)))
+        XCTAssertEqual(crop, CGRect(x: 500, y: 0, width: 3000, height: 3000))
+        // A circle's x/y scale stays equal under this uniform crop.
+        XCTAssertEqual(200 / crop.width, 200 / crop.height)
+        XCTAssertNil(CollageLayout.crop(source: .zero, frame: CGSize(width: 100, height: 100)))
+        XCTAssertEqual(CollageLayout.retainedFraction(sourceAspect: 2, frameAspect: 0.5), 0.25)
+        let photos = assets(3)
+        XCTAssertEqual(photos[1].displayedWidth, 2000)
+        XCTAssertEqual(photos[1].displayedHeight, 3000)
+        let rotated = PhotoAsset(id: UUID(), original: "", pixelWidth: 4000, pixelHeight: 2000, orientation: 6)
+        XCTAssertEqual(rotated.displayedWidth, 2000); XCTAssertEqual(rotated.displayedHeight, 4000)
+        let top = try XCTUnwrap(CollageLayout.suggestions(assets: photos, ratio: .portrait).first { $0.id == "three.top.v1" })
+        XCTAssertEqual(top.assetIDs.first, photos[0].id)
+        let size = CGSize(width: 1080, height: 1350)
+        XCTAssertEqual(top.frames[0].rect(in: size).maxY, 810)
+        XCTAssertEqual(top.frames[1].rect(in: size).minY, 810)
+        XCTAssertEqual(CollageLayout.retainedFraction(sourceAspect: 1, frameAspect: CanvasRatio.portrait.aspect), 0.8)
+    }
+
+    func testSelectionSurvivesRatiosLegacyAndDamagedAssignments() throws {
+        var draft = CollageDraft(id: UUID(), items: assets(3).map {
+            ImportItem(id: $0.id, displayName: "Fixture", source: .photos, asset: $0)
+        })
+        draft.reconcileLayout()
+        let selected = try XCTUnwrap(CollageLayout.suggestions(assets: draft.assets, ratio: draft.ratio).last)
+        draft.layout = selected.selection
+        for ratio in [CanvasRatio.portrait, .square, .story, .portrait] {
+            draft.canvasRatio = ratio; draft.reconcileLayout()
+            draft = try JSONDecoder().decode(CollageDraft.self, from: JSONEncoder().encode(draft))
+            XCTAssertEqual(draft.layout, selected.selection)
+            XCTAssertEqual(draft.ratio, ratio)
+        }
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(draft)) as? [String: Any])
+        json.removeValue(forKey: "layout"); json.removeValue(forKey: "canvasRatio")
+        var legacy = try JSONDecoder().decode(CollageDraft.self, from: JSONSerialization.data(withJSONObject: json))
+        legacy.reconcileLayout()
+        XCTAssertEqual(Set(try XCTUnwrap(legacy.layout).assetIDs), Set(draft.assets.map(\.id)))
+        legacy.layout = LayoutSelection(templateID: "retired", assetIDs: [])
+        legacy.reconcileLayout()
+        XCTAssertNotNil(legacy.composition)
+        let fourth = assets(4)[3]
+        legacy.items.append(ImportItem(id: fourth.id, displayName: "Fourth", source: .files, asset: fourth))
+        legacy.reconcileLayout()
+        XCTAssertEqual(legacy.layout?.assetIDs.count, 4)
+        legacy.items = Array(legacy.items.prefix(1)); legacy.reconcileLayout()
+        XCTAssertNil(legacy.layout)
+    }
 }

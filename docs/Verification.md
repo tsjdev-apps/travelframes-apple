@@ -1,3 +1,92 @@
+# Phase 3 verification — 2026-11-28
+
+Two to six imported photos now have two or three actual-photo layout suggestions
+at every supported ratio. One tap applies a choice; 1:1, 4:5 and 9:16 changes
+preserve the chosen template and frame assignments. Rotation affects workspace
+presentation only. Layouts survive reopening, reconcile count changes and recover
+legacy/retired assignments without discarding photos. Empty/single-photo drafts
+link to the existing Photos tool.
+
+Principal files: `Models/CollageLayout.swift`, `Services/DraftStore.swift`,
+`Models/DraftSession.swift`, `Views/EditorView.swift`, the String Catalog,
+both test targets and `docs/Development.md`. The project includes the new pure
+geometry source; the shared scheme and unsigned workflow remain unchanged.
+
+Assumptions: older drafts default to 4:5; each template family supports all three
+ratios; import order breaks equal assignment scores. Geometry and names are
+catalog values, while template ID, ratio and ordered asset IDs are document data.
+Manual crop offsets, spacing controls, canvas background and export remain later
+phases.
+
+## Phase 3 automated evidence
+
+Xcode 27.2 (27B52), iOS Simulator 27.2, Debug unless stated otherwise. Every
+command sets `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`; the
+machine-wide selection is unchanged. Commands:
+
+```sh
+xcodebuild test -project src/TravelFrames.xcodeproj -scheme TravelFrames \
+  -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' \
+  CODE_SIGNING_ALLOWED=NO
+bash scripts/test.sh iPhone
+bash scripts/test.sh iPad
+xcodebuild build -project src/TravelFrames.xcodeproj -scheme TravelFrames \
+  -configuration Release -destination 'generic/platform=iOS Simulator' \
+  -derivedDataPath /tmp/travelframes-phase3-release CODE_SIGNING_ALLOWED=NO
+```
+
+| Check | Observed result |
+| --- | --- |
+| Exact unsigned pipeline command, iPhone 17 / iOS 27.2 | Passed: 14 unit + 6 UI tests, zero failures |
+| `bash scripts/test.sh iPhone`, iPhone 17e / iOS 27.2 | Passed: 14 unit + 6 UI tests, zero failures; both bundle identifiers correct |
+| `bash scripts/test.sh iPad`, iPad mini (A20 Pro) / iOS 27.2 | Passed: 14 unit + 6 UI tests, zero failures; both bundle identifiers correct |
+| Unsigned Release simulator build | Passed |
+| Project plist, String Catalog JSON, shell syntax, `git diff --check` | Passed |
+| Focused active-selection UI regression on final source | Passed: 1 UI test; selected-frame positions and every photo pixel sample preserved |
+
+Device result bundles: `build/Tests-20261128-215836.xcresult` (phone) and
+`build/Tests-20261128-215609.xcresult` (tablet). The pipeline-equivalent bundle is
+`/Users/sebastianjensen/Library/Developer/Xcode/DerivedData/TravelFrames-fvkuzgzdfhsivzfjvtslibzgsszr/Logs/Test/Test-TravelFrames-2026.11.28_21-59-33-+0100.xcresult`.
+Final run logs are `/tmp/travelframes-phase3-pipeline.log`,
+`/tmp/travelframes-phase3-iphone-verified.log` and
+`/tmp/travelframes-phase3-ipad-verified.log`. An earlier overlapping run was
+interrupted during simulator app launch; the table records completed reruns.
+The final active-selection no-op adjustment was checked with the focused UI
+journey after the full suites, including frame positions and pixel samples.
+
+Unit tests cover all 15 count/ratio combinations, distinct alternatives, exact
+asset coverage, finite positive frames, bounds, summed coverage and nonoverlap.
+Crop/ranking checks include oriented dimensions, deterministic ordering, unknown
+sizes, the central 3000×3000 crop and the 810-pixel shared boundary. Production
+store tests switch ratios, reopen and add a fourth image. Codable tests cover
+missing layout fields, retired IDs and incomplete drafts.
+
+The German UI journey uses controlled imports through the production store,
+applies a suggestion, changes to 9:16, rotates, returns to the overview and
+relaunches. It checks selected accessibility state, restored ratio and imported
+photo count. A pixel sample at each fixture's center asserts that every frame
+actually draws its orange test image, catching clipping independently of the
+accessibility tree. Existing import, cancellation, retry, original opening,
+deletion, English/German navigation, dark appearance, large text and inspector
+regressions remain in the suite.
+
+Visual QA caught a SwiftUI stack clipping error that geometry-only tests could
+not detect. The shared preview stack now explicitly occupies the complete canvas
+before clipping. The new pixel assertion protects against recurrence. German
+suggestion labels wrap instead of truncating. The final iPad mini screenshot
+was visually inspected: both cells draw their imported images, the canvas
+keeps 9:16 and the active suggestion has a visible checkmark and border. Debug preview fixtures provide two
+portraits, a wide lead plus details, and six mixed images with circle/edge markers.
+Preview definitions compile; interactive Xcode previews were not rendered.
+
+Hosted GitHub Actions execution remains a check for the developer's next pull
+request. Real iPad mini/Photos/peripheral checks in the Phase 2 procedure remain
+manual; simulator results do not establish external provider behavior. The three acceptance checkboxes in issue #3 were marked complete after the
+checks passed; the issue remains open. No Git staging, commits, branches,
+pushes or pull requests were created.
+
+---
+
 # Phase 2 verification — 2026-11-28
 
 The app now imports Photos and Files selections into durable local drafts,

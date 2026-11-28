@@ -12,6 +12,69 @@ final class NavigationTests: XCTestCase {
     func testImportCancelPartialRetryReopenAndDelete() { verifyImport(language: "en") }
     func testGermanLargeTextImportRecovery() { verifyImport(language: "de", largeText: true) }
 
+    func testGermanLayoutSelectionRatioAndRestoration() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "--ui-testing-reset", "--ui-testing-import", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        app.launch()
+        app.buttons["newCollage"].tap()
+        app.buttons["layoutImport"].tap()
+        app.buttons["fromPhotos"].tap()
+        app.buttons["testPicker.choose"].tap()
+        let result = app.staticTexts["importResult"]
+        expectation(for: NSPredicate(format: "label == %@", "1 Foto hinzugefügt"), evaluatedWith: result)
+        waitForExpectations(timeout: 10)
+        app.buttons["fromPhotos"].tap()
+        app.buttons["testPicker.choose"].tap()
+        expectation(for: NSPredicate(format: "label == %@", "2 Fotos hinzugefügt"), evaluatedWith: result)
+        waitForExpectations(timeout: 10)
+        app.buttons["tool.layout"].tap()
+        let choice = app.buttons["layout.two.rows.v1"]
+        XCTAssertTrue(choice.waitForExistence(timeout: 5))
+        choice.tap()
+        expectation(for: NSPredicate(format: "selected == true"), evaluatedWith: choice)
+        waitForExpectations(timeout: 5)
+        app.buttons["canvasRatio"].tap()
+        app.buttons["Story 9:16"].tap()
+        XCTAssertTrue(choice.isSelected)
+        let photoFrames = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "asset."))
+        XCTAssertEqual(photoFrames.count, 2)
+        let positions = Dictionary(uniqueKeysWithValues: photoFrames.allElementsBoundByIndex.map { ($0.identifier, $0.frame) })
+        choice.tap()
+        for frame in photoFrames.allElementsBoundByIndex { XCTAssertEqual(frame.frame, positions[frame.identifier]) }
+        let screenshot = XCUIScreen.main.screenshot().image.cgImage!
+        let pixelScale = CGFloat(screenshot.width) / app.frame.width
+        for frame in photoFrames.allElementsBoundByIndex {
+            XCTAssertTrue(frame.isHittable)
+            // Both controlled photos are orange at their center. This catches a
+            // clipped/blank cell even if its accessibility element still exists.
+            let sampleRect = CGRect(x: frame.frame.midX * pixelScale, y: frame.frame.midY * pixelScale, width: 1, height: 1)
+            let sample = screenshot.cropping(to: sampleRect)!
+            var pixel: [UInt8] = [0, 0, 0, 0]
+            pixel.withUnsafeMutableBytes { bytes in
+                let context = CGContext(data: bytes.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+                context.draw(sample, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+            }
+            XCTAssertGreaterThan(Int(pixel[0]) - Int(pixel[2]), 100, "Every frame must display its imported photo")
+        }
+        attachScreenshot(name: "German-story-layout")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(choice.isSelected)
+        XCUIDevice.shared.orientation = .portrait
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.terminate()
+        app.launchArguments.removeAll { $0 == "--ui-testing-reset" }
+        app.launch()
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "recentDraft.")).firstMatch.tap()
+        XCTAssertTrue(choice.waitForExistence(timeout: 5))
+        XCTAssertTrue(choice.isSelected)
+        XCTAssertTrue(app.buttons["canvasRatio"].label.contains("9:16"))
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "asset.")).count, 2)
+    }
+
     private func verifyImport(language: String, largeText: Bool = false) {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
