@@ -305,3 +305,65 @@ Final iPhone result bundle: `build/Tests-20261128-195834.xcresult`.
 Issue acceptance items are checked only for completed, evidenced work. The
 localization/appearance/narrow-window item stays open for the actual narrow
 iPad multitasking check. The app shell for that presentation is implemented.
+
+## Phase 4 editing and styling — 2026-11-28
+
+Final verification used Xcode 27.2 (27B52), Debug, unsigned simulator builds,
+and iOS 27.2. Set `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`
+for these commands; the machine's default selection is Command Line Tools.
+
+| Command | Destination | Result |
+| --- | --- | --- |
+| `xcodebuild test -project src/TravelFrames.xcodeproj -scheme TravelFrames -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' -derivedDataPath build/Phase4CI CODE_SIGNING_ALLOWED=NO` | iPhone 17, iOS 27.2 | Passed: 19 unit + 7 UI tests, zero failures |
+| `bash scripts/test.sh iPhone` | iPhone 17e, iOS 27.2 | Passed: 19 unit + 7 UI tests, zero failures |
+| `bash scripts/test.sh iPad` | iPad mini (A20 Pro), iOS 27.2 | Passed: 19 unit + 7 UI tests, zero failures |
+
+Both local scripts also verified `de.tsjdev-apps.travelframes` in Debug and
+Release. The shared scheme includes both test targets. The PR workflow retains
+its direct unsigned simulator command and 20-minute timeout; hosted Actions
+execution awaits a developer-controlled push/PR.
+
+Final result bundles:
+
+- CI-equivalent: `build/Phase4CI/Logs/Test/Test-TravelFrames-2026.11.28_22-39-21-+0100.xcresult`
+- Phone: `build/Tests-20261128-224115.xcresult`
+- Mini: `build/Tests-20261128-224137.xcresult`
+
+Unit evidence covers upright square/portrait crop rectangles, 2× zoom,
+overscroll, zooming out after a corner pan, isolated crop edits/reset, swapping
+between different frame aspects, canceled/invalid replacement, replacement at
+six-photo capacity, manifest failure before replacement publication, original
+cleanup, ordered edit saves, retained unsaved state, reopening and Phase 3
+manifests without crop/style fields. Geometry tests cover every template/ratio
+with maximum style values, exact zero seams, independent gap/margin values and
+radius bounds. Partial/unsupported style values resolve to complete defaults.
+
+The editor UI test imports three generated photos through the production store,
+selects the main frame, adjusts zoom and vertical position through controls,
+cancels a swap, swaps the details by taps, changes all four style values, and
+relaunches in dark appearance. It checks restored zoom, position, assignments
+and style through controls/accessibility values. Existing English/German,
+rotation, inspector, import recovery, original viewing and deletion tests pass.
+German accessibility navigation now also exercises accessibility5 (largest text);
+import recovery retains its accessibility1 case. All 27 new catalog entries have
+English and German translations. `git diff --check` and catalog JSON validation
+passed.
+
+Screenshots from the passing CI run were exported to
+`build/phase4-ci-screenshots/`. The restored dark phone editor was visually
+inspected: the collage remains visible above the scrolling style controls,
+the tool selector stays reachable, and margins, internal gaps, rounded corners
+and the selection checkmark are visible. The mini restoration screenshot was
+also inspected. Largest-text German landscape navigation keeps the canvas and
+tool controls present; its empty-canvas caption truncates in the very small
+preview. The canvas retains its complete accessibility name. These are simulator
+screenshots, not rendered SwiftUI previews. Supplied preview fixtures include
+zero gaps/square corners, colored rounded borders, a selected noncentered
+portrait and compact German swap targets.
+
+Remaining manual checks: VoiceOver reading/focus and gesture alternatives with
+VoiceOver actually enabled; populated editing at maximum text in a real narrow
+iPad multitasking window; physical Photos/Files providers and disconnected
+storage; and an iOS 26 runtime/device. Available local test runtimes were newer.
+The four issue acceptance items are implemented and backed by the unit/UI
+checks above; these manual checks describe the limits of simulator evidence.
