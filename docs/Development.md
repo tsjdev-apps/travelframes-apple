@@ -1,4 +1,4 @@
-# Development and Phase 3 handoff
+# Development and Phase 4 handoff
 
 TravelFrames requires Xcode 26+ with an installed iOS 26+ simulator runtime.
 The app uses Swift 6 and supports iPhone and iPad. Open
@@ -133,7 +133,7 @@ with copies, and a late provider completion must read an existing manifest;
 it cannot recreate a deleted directory. The session also ignores late updates
 for deleted IDs. Independent drafts always own independent original copies.
 
-## Phase 3 asset contract
+## Asset contract for layout and export
 
 Use `CollageDraft.id`, ordered `items` and `assets` (completed items in the same
 order), and `PhotoAsset.id`. `PhotoAsset.original` is relative to its draft.
@@ -143,8 +143,7 @@ order), and `PhotoAsset.id`. `PhotoAsset.original` is relative to its draft.
 orientation transformation when laying out or exporting originals. Thumbnail
 pixel dimensions are separate and must never determine export resolution.
 The canvas surface remains an interface resource; a later exported background
-must be an independent document value. Layout suggestions and collage export
-are outside this phase.
+must be an independent document value. Layout suggestions now use this contract; collage export remains a later phase.
 
 ## Verification and physical-device procedure
 
@@ -179,3 +178,48 @@ Physical checks remain necessary:
 See `docs/Verification.md` for commands and observed evidence. Simulator inputs
 do not establish real peripheral/provider behavior. Hosted CI runs on the next
 developer-controlled pull request. All Git operations belong to the developer.
+
+## Collage layouts (Phase 3)
+
+After two successful imports, open **Layout / Layout** and tap a photo preview.
+Every suggestion contains each completed asset once. The native format menu
+switches between 1:1, 4:5 and 9:16. An empty or single-photo layout panel links
+back to the Photos tool. Pending and failed imports do not occupy collage frames.
+
+`Models/CollageLayout.swift` owns template geometry, ranking, default crops and
+restoration. Coordinates use the upright image and a top-left canvas origin;
+frame x/y/width/height are fractions of the canvas, independent of orientation
+of the device. `LayoutFrame.rect(in:)` converts shared edges to points or pixels.
+For `three.top.v1`, frames are `(0,0,1,0.6)`, `(0,0.6,0.5,0.4)` and
+`(0.5,0.6,0.5,0.4)`. At 1080×1350 the shared horizontal edge is 810 pixels.
+Future spacing/margin changes belong in this shared geometry boundary.
+
+Aspect-fill uses one uniform scale, centers the upright image and clips to its
+frame. A 4000×3000 image in a square shows the central 3000×3000 region.
+Zero/unknown dimensions return no crop rather than nonfinite coordinates.
+ImageIO transforms source orientation once when making an upright preview.
+Ranking maximizes total retained area fraction, including the canvas ratio in
+frame aspects. Assignment ties use import order, template ties stable IDs.
+Ranking uses metadata only and never Vision or image decoding.
+
+Schema 1 adds optional `canvasRatio` and `layout` fields; absent ratios default
+to 4:5. Layout stores a versioned template ID and ordered asset UUIDs. Normalized
+frames, scores, preview sizes and localized names are derived, never persisted.
+Ratio changes retain the existing assignment and template, independently of
+reranking. Tapping the active suggestion preserves that visible assignment. Import/removal and reopening reconcile incompatible or retired IDs
+with a deterministic available suggestion while retaining every completed photo.
+Cancellation/failure preserves the previous composition. Incomplete drafts have
+no layout. Unsupported schemas remain untouched as before.
+
+Add templates in `templates(count:)`, with a new stable versioned ID for changed
+geometry. Do not reuse retired IDs for a different arrangement. Existing drafts
+with missing, duplicate or retired assignments resolve to a valid current layout.
+The count/ratio matrix tests verify coverage, bounds and nonoverlap. Both canvas
+and thumbnails use `CollagePreview`; decoded upright images share a bounded
+cache, and missing disk thumbnails regenerate through DraftStore's ImageIO path.
+
+Debug previews cover two portraits, three distinct aspect ratios, and six mixed
+fixtures in a narrow German story workspace, using deterministic identities and
+circle/edge markers. These generated inputs are separate from production drafts.
+The UI restoration test imports through the deterministic picker and production
+store, selects an arrangement, changes ratio, rotates and reopens the draft.
