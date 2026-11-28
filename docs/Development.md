@@ -145,8 +145,8 @@ order), and `PhotoAsset.id`. `PhotoAsset.original` is relative to its draft.
 `displayedWidth` and `displayedHeight` swap axes for values 5–8. Preserve the
 orientation transformation when laying out or exporting originals. Thumbnail
 pixel dimensions are separate and must never determine export resolution.
-The canvas surface remains an interface resource; a later exported background
-must be an independent document value. Layout suggestions now use this contract; collage export remains a later phase.
+The canvas surface remains an interface resource; the exported background
+is an independent document value. Layout suggestions and Photos export use this contract.
 
 ## Verification and physical-device procedure
 
@@ -281,3 +281,99 @@ reads ordinal frame names, slider values and all directional/stepper actions.
 At capacity, cancel a Files replacement before choosing a valid JPEG; also try
 invalid data and confirm that the old crop remains usable. Simulator tests use
 local generated data; real Photos/provider and physical drive checks remain manual.
+
+## Save to Photos (Phase 5)
+
+From the editor toolbar choose **Save to Photos / In Fotos sichern**, choose JPEG
+or PNG, then confirm. Cancel returns to the same composition. The save sheet
+shows access, rendering and writing progress; Close and dismissal remain disabled
+while that request runs. Success appears only after the Photos change completes.
+Close the sheet to continue editing or deliberately save another version. Empty
+drafts and active imports cannot start an export. A single imported photo can.
+
+| Canvas ratio | JPEG and PNG dimensions |
+| --- | --- |
+| 1:1 | 1080 × 1080 pixels |
+| 4:5 | 1080 × 1350 pixels |
+| 9:16 | 1080 × 1920 pixels |
+
+JPEG quality is **0.90**. Both formats use an opaque sRGB canvas filled with the
+chosen document background; device scale, appearance, viewport, selected frame
+and active tool are absent from the render boundary. ImageIO converts each
+original's embedded color profile into the sRGB context and normalizes EXIF
+orientation once while decoding. New resources contain no copied source EXIF or
+GPS dictionaries. No library read permission is requested to inspect the result.
+
+The exact path is `CollageDraft.renderComposition` →
+`DraftStore.exportSources` → `CollageRenderer.encode` →
+`SystemPhotosWriter.write`. The controller captures current in-memory values
+synchronously, including a slider edit whose manifest write is pending. The
+store creates private hard links (copy fallback) to all app-owned originals in a
+unique temporary folder, serialized with replacement and deletion. These survive
+subsequent draft closure or source removal. A missing original fails with guidance
+to replace that photo. The links are released after authorization failure,
+render failure or the completed Photos write. The encoded resource is in memory;
+there is no temporary output image file. Temporary folders left by process
+termination reside in the system temporary directory.
+
+Rendering runs in a detached task with only one orientation-aware downsampled
+source bitmap live at a time. Decode size accounts for target frame size and crop
+zoom. A source that would require more than 32 million decoded pixels fails with
+render guidance rather than silently lowering resolution or allocating without
+bounds. Canvas size and each frame's decode are independent of display scale.
+The renderer uses the same `CollageStyle.rect`, `cornerRadius` and
+`PhotoCrop.visibleRect` calculations as the interactive preview.
+
+`ExportController` claims a request before suspension and rejects repeated saves
+until it reaches a terminal state. `PhotosWriting` is the injectable add-only
+boundary. Actual authorization status is checked on each request; only
+`notDetermined` requests access. Denial offers Settings and an explicit retry;
+restriction explains the device limitation. A failed/uncertain library change
+never automatically retries. The draft remains editable on every failure.
+The English/German purpose string is in `Resources/InfoPlist.xcstrings`, under
+`NSPhotoLibraryAddUsageDescription`; both build configurations also provide an
+English generated-Info.plist fallback. No broad Photos usage description is added.
+
+Run the renderer and controller checks independently:
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test \
+  -project src/TravelFrames.xcodeproj -scheme TravelFrames \
+  -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' \
+  -only-testing:TravelFramesTests/CollageExportTests CODE_SIGNING_ALLOWED=NO
+```
+
+The worked 1080 × 1350 reference uses `three.top.v1`, import-order assignment,
+margin `30/1.08`, spacing `12/1.08` and a white background. Lower columns span
+[30,534) and [546,1050); x=540 is background. Independent interior samples cover
+order, both seams, outer margin, exposed rounded corners and isolated crop edits
+in both encodings. Asymmetric corner/stripe/landmark sources check manual crop
+and tagged rotation. An odd-width geometry case checks shared edges separately
+from the supported product dimensions. Other tests cover exact encoded types,
+all output sizes, source deletion during a pinned snapshot, latest unsaved crop,
+HEIC/JPEG mixed imports, reopen after provider removal, authorization, single
+flight, cleanup, failures and deliberate retry. UI tests use Debug-only controlled
+writers, without personal Photos access. The launch flag
+`--ui-testing-export=saved|denied|restricted|failed|progress` additionally requires
+`--ui-testing`. Export sheet previews cover ready, progress and terminal states.
+
+### Physical acceptance procedure
+
+1. Import a local Photos HEIC and an external-drive JPEG; add a third photo and
+   choose Large photo on top in 4:5. Set a visible gap, margin, radius and an
+   off-center crop. Leave the editor, disconnect the drive and quit the app.
+2. Enable airplane mode, reopen the draft and save JPEG; on first use, inspect
+   the localized add-only prompt. Confirm exactly one new Photos item and compare
+   its crop, order, seams and background to the editor. Inspect 1080 × 1350 pixel
+   dimensions and the resource's real JPEG type using a separately controlled
+   device-side workflow. Repeat deliberately with PNG.
+3. In an isolated authorization setup, deny access. Verify an editable draft,
+   Settings guidance and no new item. Grant add access, explicitly retry and
+   confirm one asset. Exercise device restriction where available.
+4. Try an unavailable original and a controlled write failure; keep the draft
+   open, inspect temporary cleanup, fix the cause and explicitly retry. Do not
+   infer a real Photos write from a test-writer success or encoded image alone.
+
+Simulator tests establish rendering and controlled flow behavior. They do not
+establish real peripheral behavior, physical-device Photos encoding or first-use
+system prompt presentation. Record those observations in `docs/Verification.md`.

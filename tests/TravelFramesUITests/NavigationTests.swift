@@ -3,6 +3,65 @@ import UIKit
 
 @MainActor
 final class NavigationTests: XCTestCase {
+    func testSaveFormatCancellationProgressAndSuccess() {
+        let app = exportApp(outcome: "progress")
+        let identity = app.otherElements["canvas"].value as? String
+        app.buttons["saveToPhotos"].tap()
+        XCTAssertTrue(app.buttons["exportConfirm"].waitForExistence(timeout: 5))
+        app.buttons["Cancel"].tap()
+        XCTAssertEqual(app.otherElements["canvas"].value as? String, identity)
+        app.buttons["saveToPhotos"].tap()
+        app.segmentedControls["exportFormat"].buttons["PNG"].tap()
+        app.buttons["exportConfirm"].tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "exportProgress").firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["exportSaved"].waitForExistence(timeout: 10))
+        attachScreenshot(name: "Export-confirmed")
+        app.buttons["Close"].tap()
+        XCTAssertEqual(app.otherElements["canvas"].value as? String, identity)
+        app.buttons["saveToPhotos"].tap()
+        XCTAssertTrue(app.buttons["exportConfirm"].waitForExistence(timeout: 5))
+        app.buttons["Cancel"].tap()
+    }
+
+    func testGermanLargeTextExportDenialAndRetry() { verifyExportFailure(outcome: "denied") }
+    func testGermanLargeTextExportWriteFailureAndRetry() { verifyExportFailure(outcome: "failed") }
+
+    private func verifyExportFailure(outcome: String) {
+        let app = exportApp(outcome: outcome, german: true)
+        app.buttons["saveToPhotos"].tap()
+        app.buttons["exportConfirm"].tap()
+        let failure = app.staticTexts["exportFailure"]
+        XCTAssertTrue(failure.waitForExistence(timeout: 10))
+        XCTAssertTrue(failure.label.contains("Entwurf"))
+        XCTAssertEqual(app.buttons["exportRetry"].label, "Erneut versuchen")
+        XCTAssertFalse(app.staticTexts["exportSaved"].exists)
+        attachScreenshot(name: "German-export-\(outcome)")
+        app.buttons["exportRetry"].tap()
+        XCTAssertTrue(failure.waitForExistence(timeout: 10))
+        app.buttons["Schließen"].tap()
+        XCTAssertTrue(app.buttons["tool.style"].waitForExistence(timeout: 5))
+        app.buttons["tool.style"].tap()
+        XCTAssertTrue(app.sliders["Photo Spacing"].waitForExistence(timeout: 5))
+    }
+
+    private func exportApp(outcome: String, german: Bool = false) -> XCUIApplication {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "--ui-testing-reset", "--ui-testing-import", "--ui-testing-export=\(outcome)",
+            "-AppleLanguages", german ? "(de)" : "(en)", "-AppleLocale", german ? "de_DE" : "en_US"]
+        if german { app.launchArguments.append("--ui-testing-large-text") }
+        app.launch()
+        app.buttons["newCollage"].tap()
+        XCTAssertFalse(app.buttons["saveToPhotos"].isEnabled)
+        app.buttons["tool.photos"].tap()
+        app.buttons["fromPhotos"].tap()
+        app.buttons["testPicker.choose"].tap()
+        expectation(for: NSPredicate(format: "label == %@", german ? "1 Foto hinzugefügt" : "1 photo added"), evaluatedWith: app.staticTexts["importResult"])
+        waitForExpectations(timeout: 10)
+        return app
+    }
+
     func testEnglishNavigation() { verifyNavigation(language: "en", title: "New Collage") }
     func testGermanNavigation() { verifyNavigation(language: "de", title: "Neue Collage") }
     func testGermanDarkAccessibilityNavigation() {

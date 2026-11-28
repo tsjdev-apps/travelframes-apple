@@ -4,6 +4,8 @@ struct EditorView: View {
     @Bindable var session: DraftSession
     let draft: CollageDraft
     private var current: CollageDraft { session.activeDraft ?? draft }
+    @State private var exportController = makeExportController()
+    @State private var showingExport = false
     @State private var picker: ImportSource?
     @State private var selectedID: UUID?
     @State private var swapSource: UUID?
@@ -50,6 +52,13 @@ struct EditorView: View {
                 }
             }
             .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { exportController.resetFeedback(); showingExport = true } label: {
+                        Label("Save to Photos", systemImage: "square.and.arrow.down")
+                    }
+                    .accessibilityIdentifier("saveToPhotos")
+                    .disabled(current.renderComposition == nil || session.isImporting || exportController.state.busy)
+                }
                 if wide {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button {
@@ -65,6 +74,9 @@ struct EditorView: View {
         .background(Color("Workspace"))
         .navigationTitle("New Collage")
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showingExport) {
+            ExportPanel(controller: exportController, draft: current, store: session.store)
+        }
         .sheet(item: $picker, onDismiss: pickerDismissed) { source in
             Group {
                 #if DEBUG
@@ -717,3 +729,104 @@ private struct CropFrame<Content: View>: View {
             }, including: selected ? .all : .subviews)
     }
 }
+
+@MainActor private func makeExportController() -> ExportController {
+    #if DEBUG
+    let arguments = ProcessInfo.processInfo.arguments
+    if arguments.contains("--ui-testing"),
+       let flag = arguments.first(where: { $0.hasPrefix("--ui-testing-export=") }),
+       let outcome = FixturePhotosWriter.Outcome(rawValue: String(flag.dropFirst("--ui-testing-export=".count))) {
+        return ExportController(writer: FixturePhotosWriter(outcome))
+    }
+    #endif
+    return ExportController()
+}
+
+struct ExportPanel: View {
+    @Bindable var controller: ExportController
+    let draft: CollageDraft
+    let store: DraftStore
+    @State private var format: ExportFormat = .jpeg
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
+    var body: some View {
+        NavigationStack {
+            Form {
+                if controller.state.busy {
+                    ProgressView(stage).accessibilityIdentifier("exportProgress")
+                } else if controller.state == .saved {
+                    Label("Collage saved to Photos.", systemImage: "checkmark.circle")
+                        .accessibilityIdentifier("exportSaved")
+                } else if case .failed(let failure) = controller.state {
+                    Text(failure.message).accessibilityIdentifier("exportFailure")
+                    if failure == .denied, let url = URL(string: UIApplication.openSettingsURLString) {
+                        Button("Open Settings") { openURL(url) }
+                    }
+                    Button("Try Again") { save() }.accessibilityIdentifier("exportRetry")
+                } else {
+                    Picker("Image format", selection: $format) {
+                        ForEach(ExportFormat.allCases, id: \.self) { value in Text(verbatim: value.title).tag(value) }
+                    }.pickerStyle(.segmented).accessibilityIdentifier("exportFormat")
+                    Text(dimensions)
+                    Button("Save to Photos") { save() }.accessibilityIdentifier("exportConfirm")
+                }
+            }
+            .navigationTitle("Save to Photos")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(controller.state == .ready ? "Cancel" : "Close") { dismiss() }
+                        .disabled(controller.state.busy)
+                }
+            }
+        }
+        .interactiveDismissDisabled(controller.state.busy)
+        .onAppear { format = controller.lastFormat }
+    }
+    private var dimensions: String {
+        let size = draft.ratio.exportSize
+        return String(localized: "\(Int(size.width)) × \(Int(size.height)) pixels")
+    }
+    private var stage: LocalizedStringKey {
+        switch controller.state {
+        case .authorizing: "Checking Photos access…"
+        case .rendering: "Rendering collage…"
+        default: "Saving to Photos…"
+        }
+    }
+    private func save() {
+        guard let composition = draft.renderComposition else { return }
+        controller.save(composition, store: store, format: format)
+    }
+}
+
+#if DEBUG
+#Preview("Export · ready") { exportPreview(nil) }
+#Preview("Export · saving") { exportPreview(.progress) }
+#Preview("Export · denied · German large text") {
+    exportPreview(.denied).environment(\.locale, Locale(identifier: "de")).environment(\.dynamicTypeSize, .accessibility1)
+}
+#Preview("Export · failed") { exportPreview(.failed) }
+#Preview("Export · confirmed") { exportPreview(.saved) }
+
+@MainActor private func exportPreview(_ outcome: FixturePhotosWriter.Outcome?) -> some View {
+    let root = URL.temporaryDirectory.appending(path: "TravelFramesExportPreview-\(UUID().uuidString)")
+    let store = DraftStore(root: root)
+    let id = UUID(), assetID = UUID()
+    let original = "originals/\(assetID.uuidString)"
+    try? FileManager.default.createDirectory(at: store.directory(id).appending(path: "originals"), withIntermediateDirectories: true)
+    let image = UIGraphicsImageRenderer(size: CGSize(width: 120, height: 80)).image { context in
+        UIColor.systemOrange.setFill(); context.fill(CGRect(x: 0, y: 0, width: 120, height: 80))
+    }
+    let asset = PhotoAsset(id: assetID, original: original, pixelWidth: 120, pixelHeight: 80, orientation: 1)
+    try? image.pngData()?.write(to: store.originalURL(asset, draftID: id))
+    let draft = CollageDraft(id: id, items: [ImportItem(id: assetID, displayName: "Preview", source: .files, asset: asset)])
+    let controller = ExportController(writer: FixturePhotosWriter(outcome ?? .saved))
+    return ExportPanel(controller: controller, draft: draft, store: store)
+        .task {
+            if outcome != nil, let composition = draft.renderComposition {
+                await controller.save(composition, store: store, format: .jpeg)?.value
+            }
+        }
+}
+#endif
