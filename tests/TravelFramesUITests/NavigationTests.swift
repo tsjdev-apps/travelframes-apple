@@ -75,6 +75,97 @@ final class NavigationTests: XCTestCase {
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "asset.")).count, 2)
     }
 
+    func testCropTapSwapStyleAndReopening() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "--ui-testing-reset", "--ui-testing-import", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        app.buttons["newCollage"].tap()
+        app.buttons["tool.photos"].tap()
+        for count in 1...3 {
+            app.buttons["fromPhotos"].tap()
+            app.buttons["testPicker.choose"].tap()
+            expectation(for: NSPredicate(format: "label == %@", count == 1 ? "1 photo added" : "\(count) photos added"), evaluatedWith: app.staticTexts["importResult"])
+            waitForExpectations(timeout: 10)
+        }
+        app.buttons["tool.layout"].tap()
+        app.buttons["layout.three.top.v1"].tap()
+        let frames = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "asset."))
+        XCTAssertEqual(frames.count, 3)
+        let main = frames.allElementsBoundByIndex.min { $0.frame.minY < $1.frame.minY }!
+        let mainID = main.identifier
+        main.tap()
+        let zoom = app.sliders["cropZoom"]
+        reveal(zoom, in: app)
+        zoom.adjust(toNormalizedSliderPosition: 0.4)
+        let zoomValue = zoom.value as? String
+        reveal(app.buttons["Move photo up"], in: app)
+        app.buttons["Move photo up"].tap()
+        let position = app.staticTexts["cropPosition"].label
+        let details = frames.allElementsBoundByIndex.filter { $0.identifier != mainID }.sorted { $0.frame.minX < $1.frame.minX }.map { app.buttons[$0.identifier] }
+        details[0].tap()
+        reveal(app.buttons["swapPhotos"], in: app)
+        app.buttons["swapPhotos"].tap()
+        reveal(app.buttons["cancelSwap"], in: app)
+        app.buttons["cancelSwap"].tap()
+        app.buttons["swapPhotos"].tap()
+        details[1].tap()
+        XCTAssertGreaterThan(details[0].frame.minX, details[1].frame.minX)
+        let swappedPositions = Dictionary(uniqueKeysWithValues: frames.allElementsBoundByIndex.map { ($0.identifier, $0.frame) })
+        reveal(app.buttons["tool.style"], in: app, down: true)
+        app.buttons["tool.style"].tap()
+        var styles: [String: String] = [:]
+        for name in ["Photo Spacing", "Outer Margin", "Corner Radius"] {
+            let slider = app.sliders[name]
+            reveal(slider, in: app)
+            slider.adjust(toNormalizedSliderPosition: 0.4)
+            styles[name] = slider.value as? String
+        }
+        let background = app.buttons["canvasBackground"]
+        reveal(background, in: app)
+        background.tap()
+        app.buttons["Ocean"].tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.terminate()
+        app.launchArguments.removeAll { $0 == "--ui-testing-reset" }
+        app.launchArguments.append("--ui-testing-dark")
+        app.launch()
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "recentDraft.")).firstMatch.tap()
+        app.buttons[mainID].tap()
+        reveal(app.sliders["cropZoom"], in: app)
+        XCTAssertEqual(app.sliders["cropZoom"].value as? String, zoomValue)
+        reveal(app.staticTexts["cropPosition"], in: app)
+        XCTAssertEqual(app.staticTexts["cropPosition"].label, position)
+        // Assignments are identified by stable asset IDs, independent of labels.
+        let restored = frames.allElementsBoundByIndex.filter { $0.identifier != mainID }.sorted { $0.frame.minX < $1.frame.minX }
+        XCTAssertEqual(restored.first?.identifier, details[1].identifier)
+        XCTAssertEqual(swappedPositions.count, 3)
+        reveal(app.buttons["tool.style"], in: app, down: true)
+        app.buttons["tool.style"].tap()
+        for name in ["Photo Spacing", "Outer Margin", "Corner Radius"] {
+            reveal(app.sliders[name], in: app)
+            XCTAssertEqual(app.sliders[name].value as? String, styles[name])
+        }
+        reveal(background, in: app)
+        XCTAssertTrue(background.label.contains("Ocean"))
+        attachScreenshot(name: "Phase4-restored-dark")
+    }
+
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication, down: Bool = false) {
+        let panel = app.scrollViews["toolPanel"]
+        for _ in 0..<20 {
+            if element.isHittable { break }
+            let above = element.exists ? element.frame.midY < panel.frame.minY : down
+            let start = panel.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: above ? 0.3 : 0.8))
+            let end = panel.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: above ? 0.7 : 0.4))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
+        }
+        if !element.isHittable { attachScreenshot(name: "Unreachable-\(element.identifier)") }
+        XCTAssertTrue(element.isHittable)
+    }
+
     private func verifyImport(language: String, largeText: Bool = false) {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
@@ -118,6 +209,7 @@ final class NavigationTests: XCTestCase {
         let assets = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "asset."))
         XCTAssertEqual(assets.count, 3)
         assets.firstMatch.tap()
+        app.buttons["openSelectedPhoto"].tap()
         XCTAssertTrue(app.images["originalPhoto"].waitForExistence(timeout: 5))
         app.buttons[language == "de" ? "Schließen" : "Close"].tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
@@ -137,7 +229,7 @@ final class NavigationTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "--ui-testing-reset", "-AppleLanguages", "(\(language))", "-AppleLocale", language == "de" ? "de_DE" : "en_US"]
         if largeText {
-            app.launchArguments += ["--ui-testing-dark", "--ui-testing-large-text"]
+            app.launchArguments += ["--ui-testing-dark", "--ui-testing-large-text", "--ui-testing-largest-text"]
         } else {
             app.launchArguments += ["--ui-testing-light"]
         }

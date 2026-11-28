@@ -91,6 +91,109 @@ final class PhotoImportTests: XCTestCase {
         return url
     }
 
+    func testCropSwapStyleReplacementAndLegacyReopening() async throws {
+        let session = DraftSession(store: store)
+        await session.createDraft()
+        let id = try XCTUnwrap(session.activeDraft?.id)
+        let source = try fixture("editing.jpg")
+        for _ in 0..<3 { await session.importSelections([.file(source)], draftID: id) }
+        await session.chooseLayout("three.top.v1", draftID: id)
+        let initial = try XCTUnwrap(session.activeDraft)
+        let ids = try XCTUnwrap(initial.layout?.assetIDs)
+        session.setCrop(PhotoCrop(x: 0.7, y: 0.6, zoom: 2, manual: true), assetID: ids[0])
+        let moved = try XCTUnwrap(session.activeDraft)
+        XCTAssertNotEqual(moved.crop(for: ids[0]), initial.crop(for: ids[0]))
+        XCTAssertEqual(moved.crop(for: ids[1]), initial.crop(for: ids[1]))
+        XCTAssertEqual(moved.crop(for: ids[2]), initial.crop(for: ids[2]))
+        session.setCrop(PhotoCrop(), assetID: ids[0])
+        XCTAssertEqual(session.activeDraft?.crop(for: ids[0]), PhotoCrop())
+        session.setCrop(PhotoCrop(x: 0.7, y: 0.6, zoom: 2, manual: true), assetID: ids[0])
+        session.swap(ids[0], ids[1]) // Different destination aspects.
+        session.swap(ids[2], ids[2]) // Cancel by choosing the original.
+        XCTAssertEqual(session.activeDraft?.layout?.assetIDs, [ids[1], ids[0], ids[2]])
+        XCTAssertEqual(session.activeDraft?.crop(for: ids[0]).zoom, 2)
+        session.edit { $0.style = CollageStyle(spacing: 20, margin: 30, radius: 70, background: .ocean) }
+        await session.flushEdits()
+        let edited = try XCTUnwrap(session.activeDraft)
+        let reopened = try await store.loadAll().first
+        XCTAssertEqual(reopened?.layout, edited.layout)
+        XCTAssertEqual(reopened?.crops, edited.crops)
+        XCTAssertEqual(reopened?.style, edited.style)
+        XCTAssertNotNil(reopened?.renderComposition)
+        await session.replace([], assetID: ids[0], draftID: id)
+        XCTAssertEqual(session.activeDraft, edited)
+        await session.replace([ImportSelection(displayName: "Bad", source: .files) { throw ImportFailure.unavailable }], assetID: ids[0], draftID: id)
+        XCTAssertEqual(session.activeDraft, edited)
+        // Remove optional Phase 4 fields to exercise the actual Phase 3 manifest path.
+        let manifest = store.directory(id).appending(path: "draft.json")
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: manifest)) as? [String: Any])
+        json.removeValue(forKey: "style"); json.removeValue(forKey: "crops")
+        try JSONSerialization.data(withJSONObject: json).write(to: manifest)
+        let legacy = try await store.loadAll().first
+        XCTAssertEqual(legacy?.layout, edited.layout)
+        XCTAssertEqual(legacy?.resolvedStyle, CollageStyle())
+        XCTAssertTrue(legacy?.renderComposition?.cells.allSatisfy { $0.crop == PhotoCrop() } == true)
+    }
+
+    func testReplacementAtCapacityStagesBeforePublicationAndCleansOwnedBytes() async throws {
+        let session = DraftSession(store: store)
+        await session.createDraft()
+        let id = try XCTUnwrap(session.activeDraft?.id)
+        let source = try fixture("six.jpg")
+        for _ in 0..<6 { await session.importSelections([.file(source)], draftID: id) }
+        let initial = try XCTUnwrap(session.activeDraft)
+        let target = try XCTUnwrap(initial.assets.first)
+        session.setCrop(PhotoCrop(x: 0.6, y: 0.6, zoom: 3, manual: true), assetID: target.id)
+        await session.flushEdits()
+        let before = try XCTUnwrap(session.activeDraft)
+        let invalid = sources.appending(path: "invalid.jpg")
+        try Data("invalid".utf8).write(to: invalid)
+        await session.replace([.file(invalid)], assetID: target.id, draftID: id)
+        XCTAssertEqual(session.activeDraft, before)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: store.originalURL(target, draftID: id).path))
+        let replacement = try fixture("new.jpg", orientation: 6)
+        let failing = DraftStore(root: home.appending(path: "drafts"), beforeManifest: { throw ImportFailure.storage })
+        let failedReplacement = DraftSession(store: failing)
+        failedReplacement.open(before)
+        await failedReplacement.replace([.file(replacement)], assetID: target.id, draftID: id)
+        XCTAssertEqual(failedReplacement.activeDraft, before)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: store.originalURL(target, draftID: id).path))
+        await session.replace([.file(replacement)], assetID: target.id, draftID: id)
+        let after = try XCTUnwrap(session.activeDraft)
+        XCTAssertEqual(after.assets.count, 6)
+        XCTAssertEqual(after.remainingCapacity, 0)
+        XCTAssertEqual(after.style, before.style)
+        XCTAssertEqual(after.layout?.templateID, before.layout?.templateID)
+        XCTAssertEqual(after.assets.dropFirst(), before.assets.dropFirst())
+        XCTAssertEqual(after.crop(for: after.assets[0].id), PhotoCrop())
+        XCTAssertFalse(FileManager.default.fileExists(atPath: store.originalURL(target, draftID: id).path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: source.path))
+        let reopened = try await store.loadAll().first
+        XCTAssertEqual(reopened?.layout, after.layout)
+        XCTAssertEqual(reopened?.crops, after.crops)
+    }
+
+    func testFailedEditSaveRetainsVisibleStateAndCloseFlushesLatestEdit() async throws {
+        let session = DraftSession(store: store)
+        await session.createDraft()
+        let id = try XCTUnwrap(session.activeDraft?.id)
+        let failing = DraftStore(root: home.appending(path: "drafts"), beforeManifest: { throw ImportFailure.storage })
+        let failedSession = DraftSession(store: failing)
+        failedSession.open(try XCTUnwrap(session.activeDraft))
+        failedSession.edit { $0.style = CollageStyle(spacing: 27, background: .charcoal) }
+        await failedSession.flushEdits()
+        XCTAssertEqual(failedSession.activeDraft?.resolvedStyle.spacing, 27)
+        XCTAssertTrue(failedSession.hasUnsavedEdits)
+        XCTAssertNotNil(failedSession.errorMessage)
+        await failedSession.refresh()
+        XCTAssertEqual(failedSession.recentDrafts.first?.resolvedStyle.spacing, 27)
+        for value in 1...20 { session.edit({ $0.style = CollageStyle(spacing: Double(value)) }, completed: value % 2 == 1) }
+        session.closeDraft()
+        await session.flushEdits()
+        let reopened = try await store.loadAll().first { $0.id == id }
+        XCTAssertEqual(reopened?.resolvedStyle.spacing, 20)
+    }
+
     func testLayoutPersistsThroughProductionStoreAndCountChanges() async throws {
         let session = DraftSession(store: store)
         await session.createDraft()
@@ -403,5 +506,68 @@ final class CollageLayoutTests: XCTestCase {
         XCTAssertEqual(legacy.layout?.assetIDs.count, 4)
         legacy.items = Array(legacy.items.prefix(1)); legacy.reconcileLayout()
         XCTAssertNil(legacy.layout)
+    }
+}
+
+@MainActor
+final class CropAndStyleTests: XCTestCase {
+    func testSourceCoordinatesOverscrollZoomOutAndPortraitTarget() throws {
+        let source = CGSize(width: 4000, height: 3000)
+        for frame in [CGSize(width: 1000, height: 1000), CGSize(width: 800, height: 1200)] {
+            let base = try XCTUnwrap(PhotoCrop().visibleRect(source: source, frame: frame))
+            XCTAssertEqual(base.height, 3000, accuracy: 0.001)
+            let zoom = PhotoCrop(x: 0.5, y: 0.5, zoom: 2, manual: true)
+            let zoomed = try XCTUnwrap(zoom.visibleRect(source: source, frame: frame))
+            XCTAssertEqual(zoomed.height, 1500, accuracy: 0.001)
+            XCTAssertEqual(zoomed.width, frame.width / frame.height * 1500, accuracy: 0.001)
+            let corner = zoom.panned(translation: CGSize(width: 99999, height: -99999), source: source, frame: frame)
+            let rect = try XCTUnwrap(corner.visibleRect(source: source, frame: frame))
+            XCTAssertEqual(rect.minX, 0, accuracy: 0.001)
+            XCTAssertEqual(rect.maxY, source.height, accuracy: 0.001)
+            var out = corner; out.zoom = 1
+            let bounded = try XCTUnwrap(out.visibleRect(source: source, frame: frame))
+            XCTAssertGreaterThanOrEqual(bounded.minX, 0)
+            XCTAssertLessThanOrEqual(bounded.maxX, source.width)
+            XCTAssertEqual(bounded.minY, 0, accuracy: 0.001)
+            XCTAssertEqual(bounded.maxY, source.height, accuracy: 0.001)
+            XCTAssertEqual(PhotoCrop().visibleRect(source: source, frame: frame), base)
+        }
+        XCTAssertEqual(PhotoCrop(x: .nan, y: .infinity, zoom: -5).clamped(source: source, frame: CGSize(width: 100, height: 100)), PhotoCrop())
+    }
+
+    func testSpacingMarginAndRadiusAtEveryRatioAndTemplate() throws {
+        for count in 2...6 {
+            for template in CollageLayout.templates(count: count) {
+                for ratio in CanvasRatio.allCases {
+                    let canvas = CGSize(width: 1000, height: 1000 / ratio.aspect)
+                    for frame in template.frames {
+                        XCTAssertEqual(CollageStyle().rect(frame, in: canvas), frame.rect(in: canvas))
+                        let style = CollageStyle(spacing: 40, margin: 80, radius: 100)
+                        let rect = style.rect(frame, in: canvas)
+                        XCTAssertGreaterThan(rect.width, 0)
+                        XCTAssertGreaterThan(rect.height, 0)
+                        XCTAssertLessThanOrEqual(style.cornerRadius(in: rect, canvas: canvas), min(rect.width, rect.height) / 2)
+                    }
+                }
+            }
+        }
+        let frames = CollageLayout.templates(count: 3)[0].frames
+        let canvas = CGSize(width: 1000, height: 1250)
+        for margin in [0.0, 60] {
+            for gap in [0.0, 24] {
+                let style = CollageStyle(spacing: gap, margin: margin)
+                let top = style.rect(frames[0], in: canvas)
+                let left = style.rect(frames[1], in: canvas)
+                let right = style.rect(frames[2], in: canvas)
+                XCTAssertEqual(left.minY - top.maxY, gap, accuracy: 1e-9)
+                XCTAssertEqual(right.minX - left.maxX, gap, accuracy: 1e-9)
+                XCTAssertEqual(top.minX, margin, accuracy: 1e-9)
+                XCTAssertEqual(right.maxX, canvas.width - margin, accuracy: 1e-9)
+            }
+        }
+        let partial = try JSONDecoder().decode(CollageStyle.self, from: Data("{\"spacing\": 99, \"background\": \"unknown\"}".utf8))
+        XCTAssertEqual(partial.spacing, 40)
+        XCTAssertEqual(partial.margin, 0)
+        XCTAssertEqual(partial.background, .ivory)
     }
 }
