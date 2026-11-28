@@ -32,6 +32,9 @@ private struct TestAppearance: ViewModifier {
                 if ProcessInfo.processInfo.arguments.contains("--ui-testing-large-text") {
                     size = .accessibility1
                 }
+                if ProcessInfo.processInfo.arguments.contains("--ui-testing-largest-text") {
+                    size = .accessibility5
+                }
             }
         #else
         content

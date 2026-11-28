@@ -5,6 +5,11 @@ struct EditorView: View {
     let draft: CollageDraft
     private var current: CollageDraft { session.activeDraft ?? draft }
     @State private var picker: ImportSource?
+    @State private var selectedID: UUID?
+    @State private var swapSource: UUID?
+    @State private var replacementID: UUID?
+    @State private var pendingReplacementID: UUID?
+    @Environment(\.scenePhase) private var scenePhase
     @State private var retryID: UUID?
     @State private var pendingSelections: [ImportSelection] = []
     @State private var pendingRetryID: UUID?
@@ -13,10 +18,12 @@ struct EditorView: View {
     @State private var inspectorExpanded = true
     @Environment(\.dynamicTypeSize) private var textSize
 
-    init(session: DraftSession, draft: CollageDraft, inspectorExpanded: Bool = true) {
+    init(session: DraftSession, draft: CollageDraft, inspectorExpanded: Bool = true, selectedID: UUID? = nil, swapSource: UUID? = nil) {
         self.session = session
         self.draft = draft
         _inspectorExpanded = State(initialValue: inspectorExpanded)
+        _selectedID = State(initialValue: selectedID)
+        _swapSource = State(initialValue: swapSource)
     }
 
     var body: some View {
@@ -62,13 +69,20 @@ struct EditorView: View {
             Group {
                 #if DEBUG
                 if ProcessInfo.processInfo.arguments.contains("--ui-testing-import") {
-                    DeterministicPicker(source: source, retrying: retryID != nil, finished: picked)
+                    DeterministicPicker(source: source, retrying: retryID != nil || replacementID != nil, fixtureIndex: current.assets.count, finished: picked)
                 } else { nativePicker(source) }
                 #else
                 nativePicker(source)
                 #endif
             }
         }
+        .onChange(of: current.assets.map(\.id)) { _, ids in
+            if let selectedID, !ids.contains(selectedID) { self.selectedID = ids.first }
+            if let swapSource, !ids.contains(swapSource) { self.swapSource = nil }
+        }
+        .onChange(of: session.selectedTool) { _, _ in session.persistEdits() }
+        .onChange(of: scenePhase) { _, phase in if phase != .active { session.persistEdits() } }
+        .onDisappear { session.persistEdits() }
         .sheet(item: $inspecting) { item in
             NavigationStack {
                 if let asset = item.asset {
@@ -82,7 +96,7 @@ struct EditorView: View {
 
     @ViewBuilder private func nativePicker(_ source: ImportSource) -> some View {
         if source == .photos {
-            PhotoPicker(limit: retryID == nil ? current.remainingCapacity : 1, finished: picked)
+            PhotoPicker(limit: retryID == nil && replacementID == nil ? current.remainingCapacity : 1, finished: picked)
         } else { FilesPicker(finished: picked) }
     }
 
@@ -102,15 +116,17 @@ struct EditorView: View {
                     .foregroundStyle(.primary)
                 } else {
                     if let composition = current.composition {
-                        CollagePreview(composition: composition, draft: current, store: session.store) { id in
-                            inspecting = current.items.first { $0.id == id }
-                        }
+                        CollagePreview(composition: composition, draft: current, store: session.store,
+                                       selectedID: selectedID, cropChanged: { id, crop, completed in
+                            session.setCrop(crop, assetID: id, completed: completed)
+                        }) { id in select(id) }
+                        .disabled(session.isImporting)
                     } else if let item = current.items.first(where: { $0.asset != nil }) {
-                        Button { inspecting = item } label: {
-                            AssetThumbnail(url: session.store.thumbnailURL(item.id, draftID: draft.id))
-                        }
-                        .accessibilityLabel(Text(verbatim: item.displayName))
-                        .accessibilityIdentifier("asset.\(item.id)")
+                        CollagePreview(composition: LayoutSuggestion(id: "single", name: "", ratio: current.ratio,
+                            frames: [LayoutFrame(x: 0, y: 0, width: 1, height: 1)], assetIDs: [item.id], score: 0),
+                            draft: current, store: session.store, selectedID: selectedID,
+                            cropChanged: { id, crop, completed in session.setCrop(crop, assetID: id, completed: completed) },
+                            inspect: { id in select(id) })
                     }
                 }
             }
@@ -134,28 +150,32 @@ struct EditorView: View {
         return ""
     }
 
+    private var toolChooser: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top) { toolButtons }
+            VStack(alignment: .leading) { toolButtons }
+        }
+    }
+
     private var toolPanel: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .top) { toolButtons }
-                    VStack(alignment: .leading) { toolButtons }
-                }
-                Group {
-                    switch session.selectedTool {
-                    case .layout:
-                        layoutControls
-                    case .photos:
-                        photoControls
-                    case .style:
-                        Text("Canvas style controls will be available in a later step.")
-                            .accessibilityIdentifier("toolDescription")
+        VStack(alignment: .leading, spacing: 0) {
+            if !textSize.isAccessibilitySize { toolChooser.padding() }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    if textSize.isAccessibilitySize { toolChooser }
+                    Group {
+                        switch session.selectedTool {
+                        case .layout: layoutControls
+                        case .photos: photoControls
+                        case .style: styleControls
+                        }
                     }
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
                 }
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .padding()
             }
-            .padding()
+            .accessibilityIdentifier("toolPanel")
         }
         .background(Color("ToolSurface"))
         .accessibilitySortPriority(1)
@@ -213,6 +233,8 @@ struct EditorView: View {
 
     private func picked(_ selections: [ImportSelection]) {
         pendingSelections = selections
+        pendingReplacementID = replacementID
+        replacementID = nil
         pendingRetryID = retryID
         retryID = nil
         picker = nil
@@ -220,17 +242,128 @@ struct EditorView: View {
 
     private func pickerDismissed() {
         let selections = pendingSelections
+        let replacement = pendingReplacementID
+        pendingReplacementID = nil
+        replacementID = nil
         let target = pendingRetryID
         pendingSelections = []
         pendingRetryID = nil
         Task {
-            await session.importSelections(selections, draftID: draft.id, retryID: target)
+            if let replacement {
+                let slot = current.composition?.assetIDs.firstIndex(of: replacement)
+                await session.replace(selections, assetID: replacement, draftID: draft.id)
+                if let slot, let ids = current.composition?.assetIDs, ids.indices.contains(slot) {
+                    selectedID = ids[slot]
+                } else if current.assets.count == 1 { selectedID = current.assets.first?.id }
+            } else { await session.importSelections(selections, draftID: draft.id, retryID: target) }
             resultFocused = true
+        }
+    }
+
+    private func select(_ id: UUID) {
+        if let source = swapSource {
+            swapSource = nil
+            session.swap(source, id)
+        }
+        selectedID = id
+        session.selectedTool = .photos
+    }
+
+    private func cropControls(_ asset: PhotoAsset) -> some View {
+        let crop = current.crop(for: asset.id)
+        return VStack(alignment: .leading, spacing: 12) {
+            Text("Selected photo").font(.headline)
+            Button("Open photo") { inspecting = current.items.first { $0.id == asset.id } }
+                .accessibilityIdentifier("openSelectedPhoto")
+            Button("Reset Crop") { session.setCrop(PhotoCrop(), assetID: asset.id) }
+                .accessibilityIdentifier("resetCrop")
+            Slider(value: Binding(get: { current.crop(for: asset.id).zoom }, set: { value in
+                var changed = current.crop(for: asset.id); changed.zoom = value; changed.manual = true
+                session.setCrop(changed, assetID: asset.id, completed: false)
+            }), in: 1...6, onEditingChanged: { editing in if !editing { session.persistEdits() } }) {
+                Text("Zoom")
+            } .accessibilityValue(Text(crop.zoom, format: .number.precision(.fractionLength(1))))
+                .accessibilityIdentifier("cropZoom")
+            Stepper("Zoom", value: Binding(get: { current.crop(for: asset.id).zoom }, set: { value in
+                var changed = current.crop(for: asset.id); changed.zoom = value; changed.manual = true
+                session.setCrop(changed, assetID: asset.id)
+            }), in: 1...6, step: 0.25).accessibilityIdentifier("zoomStepper")
+            ForEach(["Move photo left", "Move photo right", "Move photo up", "Move photo down"], id: \.self) { title in
+                Button(LocalizedStringKey(title)) {
+                    guard let frameSize = cropFrameSize(asset.id) else { return }
+                    let dx = title == "Move photo left" ? -0.08 : title == "Move photo right" ? 0.08 : 0
+                    let dy = title == "Move photo up" ? -0.08 : title == "Move photo down" ? 0.08 : 0
+                    session.setCrop(crop.panned(translation: CGSize(width: dx * frameSize.width, height: dy * frameSize.height),
+                        source: CGSize(width: asset.displayedWidth, height: asset.displayedHeight), frame: frameSize), assetID: asset.id)
+                }.accessibilityIdentifier(title)
+            }
+            Text("Position: \(Int(crop.x * 100)), \(Int(crop.y * 100))")
+                .accessibilityIdentifier("cropPosition")
+            Button("Swap Photos") { swapSource = asset.id }.disabled(current.assets.count < 2)
+                .accessibilityIdentifier("swapPhotos")
+            if swapSource != nil {
+                Button("Cancel swap") { swapSource = nil }.accessibilityIdentifier("cancelSwap")
+                ForEach(Array((current.composition?.assetIDs ?? []).enumerated()), id: \.element) { index, id in
+                    Button { select(id) } label: { Text("Photo \(index + 1) of \(current.assets.count)") }
+                        .accessibilityIdentifier("swapTarget.\(index)")
+                }
+            }
+            Button("Replace from Photos") { replacementID = asset.id; picker = .photos }
+            Button("Replace from Files") { replacementID = asset.id; picker = .files }
+        }.disabled(session.isImporting)
+    }
+
+    private func cropFrameSize(_ id: UUID) -> CGSize? {
+        let size = CGSize(width: 1000, height: 1000 / current.ratio.aspect)
+        guard let composition = current.composition else { return current.resolvedStyle.rect(LayoutFrame(x: 0, y: 0, width: 1, height: 1), in: size).size }
+        guard let index = composition.assetIDs.firstIndex(of: id) else { return nil }
+        return current.resolvedStyle.rect(composition.frames[index], in: size).size
+    }
+
+    private func styleSlider(_ title: String, key: WritableKeyPath<CollageStyle, Double>, range: ClosedRange<Double>) -> some View {
+        VStack(alignment: .leading) {
+            Text(LocalizedStringKey(title))
+            Slider(value: Binding(get: { current.resolvedStyle[keyPath: key] }, set: { value in
+                session.edit({ draft in var style = draft.resolvedStyle; style[keyPath: key] = value; draft.style = style }, completed: false)
+            }), in: range, step: 1, onEditingChanged: { editing in if !editing { session.persistEdits() } }) {
+                Text(LocalizedStringKey(title))
+            }.accessibilityValue(Text(key == \.radius ? effectiveRadius : current.resolvedStyle[keyPath: key], format: .number.precision(.fractionLength(0))))
+                .accessibilityIdentifier(title)
+        }
+    }
+
+    private var effectiveRadius: Double {
+        let size = CGSize(width: 1000, height: 1000 / current.ratio.aspect)
+        return current.renderComposition?.cells.map { cell in
+            current.resolvedStyle.cornerRadius(in: current.resolvedStyle.rect(cell.frame, in: size), canvas: size)
+        }.min() ?? current.resolvedStyle.radius
+    }
+
+    private var styleControls: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            styleSlider("Photo Spacing", key: \.spacing, range: 0...40)
+            styleSlider("Outer Margin", key: \.margin, range: 0...80)
+            styleSlider("Corner Radius", key: \.radius, range: 0...100)
+            Text("Effective corner radius: \(Int(effectiveRadius))")
+            Picker("Canvas background", selection: Binding(get: { current.resolvedStyle.background }, set: { value in
+                session.edit { draft in var style = draft.resolvedStyle; style.background = value; draft.style = style }
+            })) {
+                ForEach(CanvasBackground.allCases, id: \.self) { color in Text(LocalizedStringKey(color.title)).tag(color) }
+            }.accessibilityIdentifier("canvasBackground")
+            Text("Style units are thousandths of the canvas width.")
+            if session.hasUnsavedEdits { Button("Save changes") { session.persistEdits() } }
         }
     }
 
     private var photoControls: some View {
         VStack(alignment: .leading, spacing: 12) {
+            if let selectedID, let asset = current.assets.first(where: { $0.id == selectedID }) {
+                cropControls(asset)
+            }
+            if session.hasUnsavedEdits {
+                Text("Crop, assignments and style changes are unsaved. Try saving again.")
+                Button("Save changes") { session.persistEdits() }
+            }
             Text("\(current.remainingCapacity) photo slots remaining")
             Button { retryID = nil; picker = .photos } label: { Label("From Photos", systemImage: "photo.on.rectangle") }
                 .accessibilityIdentifier("fromPhotos")
@@ -409,20 +542,37 @@ private struct CollagePreview: View {
     let composition: LayoutSuggestion
     let draft: CollageDraft
     let store: DraftStore
+    var selectedID: UUID? = nil
+    var cropChanged: ((UUID, PhotoCrop, Bool) -> Void)? = nil
     var inspect: ((UUID) -> Void)? = nil
     var body: some View {
         GeometryReader { geometry in
             ZStack(alignment: .topLeading) {
+                let rgb = draft.resolvedStyle.background.rgb
+                Color(.sRGB, red: rgb.0, green: rgb.1, blue: rgb.2, opacity: 1)
                 ForEach(Array(composition.assetIDs.enumerated()), id: \.element) { index, id in
-                    let rect = composition.frames[index].rect(in: geometry.size)
+                    let rect = draft.resolvedStyle.rect(composition.frames[index], in: geometry.size)
+                    let radius = draft.resolvedStyle.cornerRadius(in: rect, canvas: geometry.size)
                     Group {
                         if let inspect {
-                            Button { inspect(id) } label: { photo(id, size: rect.size) }
-                                .accessibilityLabel(Text(verbatim: draft.items.first { $0.id == id }?.displayName ?? ""))
+                            CropFrame(selected: selectedID == id, crop: draft.crop(for: id),
+                                source: draft.assets.first(where: { $0.id == id }).map { CGSize(width: $0.displayedWidth, height: $0.displayedHeight) } ?? .zero,
+                                size: rect.size, changed: { crop, completed in cropChanged?(id, crop, completed) },
+                                select: { inspect(id) }) { photo(id, size: rect.size) }
+                                .accessibilityLabel(Text("Photo \(index + 1) of \(composition.assetIDs.count)"))
+                                .accessibilityValue(Text(verbatim: id.uuidString))
                                 .accessibilityIdentifier("asset.\(id)")
                         } else { photo(id, size: rect.size).accessibilityHidden(true) }
                     }
                     .frame(width: rect.width, height: rect.height)
+                    .clipShape(RoundedRectangle(cornerRadius: radius))
+                    .overlay {
+                        if selectedID == id {
+                            RoundedRectangle(cornerRadius: radius).strokeBorder(Color.accentColor, lineWidth: 3)
+                                .overlay(alignment: .topTrailing) { Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.accentColor).padding(4) }
+                                .allowsHitTesting(false).accessibilityHidden(true)
+                        }
+                    }
                     .offset(x: rect.minX, y: rect.minY)
                 }
             }
@@ -431,7 +581,7 @@ private struct CollagePreview: View {
         }
     }
     private func photo(_ id: UUID, size: CGSize) -> some View {
-        LayoutPhoto(store: store, draftID: draft.id, asset: draft.assets.first { $0.id == id }, size: size, maxPixels: inspect == nil ? 480 : 1440)
+        LayoutPhoto(store: store, draftID: draft.id, asset: draft.assets.first { $0.id == id }, size: size, maxPixels: inspect == nil ? 480 : 1440, crop: draft.crop(for: id))
     }
 }
 
@@ -441,16 +591,26 @@ private struct LayoutPhoto: View {
     let asset: PhotoAsset?
     let size: CGSize
     let maxPixels: Int
+    var crop = PhotoCrop()
     @State private var image: UIImage?
     var body: some View {
         Group {
-            if let image { Image(uiImage: image).resizable().scaledToFill() }
+            if let image, let asset, let rect = crop.visibleRect(
+                source: CGSize(width: asset.displayedWidth, height: asset.displayedHeight), frame: size) {
+                let scale = size.width / rect.width
+                Image(uiImage: image).resizable()
+                    .frame(width: Double(asset.displayedWidth) * scale, height: Double(asset.displayedHeight) * scale)
+                    .offset(x: (Double(asset.displayedWidth) / 2 - rect.midX) * scale,
+                            y: (Double(asset.displayedHeight) / 2 - rect.midY) * scale)
+            }
             else { Color("Canvas").overlay(Image(systemName: "photo").accessibilityLabel("Preview unavailable")) }
         }
         .frame(width: size.width, height: size.height).clipped()
         .task(id: asset?.id) {
             guard let asset else { return }
-            image = await LayoutImageCache.shared.image(store: store, draftID: draftID, asset: asset, maxPixels: maxPixels)
+            let loaded = await LayoutImageCache.shared.image(store: store, draftID: draftID, asset: asset, maxPixels: maxPixels)
+            guard !Task.isCancelled else { return }
+            image = loaded
         }
     }
 }
@@ -508,7 +668,52 @@ private struct LayoutPhoto: View {
         draft.items.append(ImportItem(id: id, displayName: "Fixture \(index + 1)", source: .files, asset: asset))
     }
     draft.reconcileLayout()
+    if count == 3 {
+        draft.style = CollageStyle(spacing: 24, margin: 35, radius: 60, background: .ocean)
+        if let id = draft.assets.dropFirst().first?.id { draft.crops?[id] = PhotoCrop(x: 0.65, y: 0.6, zoom: 2, manual: true) }
+    }
     session.open(draft)
-    return NavigationStack { EditorView(session: session, draft: draft) }
+    session.selectedTool = count == 6 ? .photos : .style
+    let selected = count == 3 ? draft.assets.dropFirst().first?.id : draft.assets.first?.id
+    return NavigationStack {
+        EditorView(session: session, draft: draft, selectedID: selected, swapSource: count == 6 ? selected : nil)
+    }
 }
 #endif
+
+/// Capture gesture starts once: SwiftUI translations and magnification are totals.
+private struct CropFrame<Content: View>: View {
+    let selected: Bool
+    let crop: PhotoCrop
+    let source: CGSize
+    let size: CGSize
+    let changed: (PhotoCrop, Bool) -> Void
+    let select: () -> Void
+    @ViewBuilder let content: () -> Content
+    @State private var dragStart: PhotoCrop?
+    @State private var zoomStart: PhotoCrop?
+    var body: some View {
+        Button(action: select) { content().contentShape(Rectangle()) }.buttonStyle(.plain)
+            .accessibilityAddTraits(selected ? .isSelected : [])
+            .simultaneousGesture(DragGesture().onChanged { value in
+                guard selected else { return }
+                if dragStart == nil { dragStart = crop }
+                changed((dragStart ?? crop).panned(translation: value.translation, source: source, frame: size), false)
+            }.onEnded { value in
+                if let start = dragStart { changed(start.panned(translation: value.translation, source: source, frame: size), true) }
+                dragStart = nil
+            }, including: selected ? .all : .subviews)
+            .simultaneousGesture(MagnifyGesture().onChanged { value in
+                guard selected else { return }
+                if zoomStart == nil { zoomStart = crop }
+                var updated = zoomStart ?? crop; updated.zoom *= value.magnification; updated.manual = true
+                changed(updated.clamped(source: source, frame: size), false)
+            }.onEnded { value in
+                if var updated = zoomStart {
+                    updated.zoom *= value.magnification; updated.manual = true
+                    changed(updated.clamped(source: source, frame: size), true)
+                }
+                zoomStart = nil
+            }, including: selected ? .all : .subviews)
+    }
+}

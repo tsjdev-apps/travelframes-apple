@@ -129,3 +129,114 @@ enum CollageLayout {
         return suggestions(assets: assets, ratio: ratio).first
     }
 }
+
+/// Upright source fractions. Zoom is relative to centered aspect fill, never preview points.
+struct PhotoCrop: Codable, Hashable, Sendable {
+    var x = 0.5
+    var y = 0.5
+    var zoom = 1.0
+    var manual = false
+
+    init(x: Double = 0.5, y: Double = 0.5, zoom: Double = 1, manual: Bool = false) {
+        self.x = x; self.y = y; self.zoom = zoom; self.manual = manual
+    }
+    init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        x = (try? values.decode(Double.self, forKey: .x)) ?? 0.5
+        y = (try? values.decode(Double.self, forKey: .y)) ?? 0.5
+        zoom = (try? values.decode(Double.self, forKey: .zoom)) ?? 1
+        manual = (try? values.decode(Bool.self, forKey: .manual)) ?? false
+    }
+
+    func clamped(source: CGSize, frame: CGSize) -> PhotoCrop {
+        guard let base = CollageLayout.crop(source: source, frame: frame) else { return PhotoCrop() }
+        var result = self
+        result.zoom = zoom.isFinite ? min(6, max(1, zoom)) : 1
+        let halfX = base.width / result.zoom / source.width / 2
+        let halfY = base.height / result.zoom / source.height / 2
+        result.x = min(1 - halfX, max(halfX, x.isFinite ? x : 0.5))
+        result.y = min(1 - halfY, max(halfY, y.isFinite ? y : 0.5))
+        return result
+    }
+
+    func visibleRect(source: CGSize, frame: CGSize) -> CGRect? {
+        guard let base = CollageLayout.crop(source: source, frame: frame) else { return nil }
+        let crop = clamped(source: source, frame: frame)
+        let width = base.width / crop.zoom, height = base.height / crop.zoom
+        return CGRect(x: crop.x * source.width - width / 2, y: crop.y * source.height - height / 2,
+                      width: width, height: height)
+    }
+
+    func panned(translation: CGSize, source: CGSize, frame: CGSize) -> PhotoCrop {
+        guard let rect = visibleRect(source: source, frame: frame) else { return self }
+        var result = self
+        result.x -= translation.width / frame.width * rect.width / source.width
+        result.y -= translation.height / frame.height * rect.height / source.height
+        result.manual = true
+        return result.clamped(source: source, frame: frame)
+    }
+}
+
+enum CanvasBackground: String, Codable, CaseIterable, Sendable {
+    case ivory, white, charcoal, ocean
+    var title: String {
+        switch self { case .ivory: "Ivory"; case .white: "White"; case .charcoal: "Charcoal"; case .ocean: "Ocean" }
+    }
+    /// Fixed sRGB values, independent of appearance.
+    var rgb: (Double, Double, Double) {
+        switch self { case .ivory: (0.96, 0.94, 0.89); case .white: (1, 1, 1)
+        case .charcoal: (0.12, 0.13, 0.14); case .ocean: (0.12, 0.42, 0.55) }
+    }
+}
+
+/// Units are 1/1000 canvas width. Bounds retain usable cells even in six.top story.
+struct CollageStyle: Codable, Hashable, Sendable {
+    var spacing = 0.0
+    var margin = 0.0
+    var radius = 0.0
+    var background: CanvasBackground = .ivory
+
+    init(spacing: Double = 0, margin: Double = 0, radius: Double = 0, background: CanvasBackground = .ivory) {
+        self.spacing = spacing; self.margin = margin; self.radius = radius; self.background = background
+    }
+    init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        spacing = (try? values.decode(Double.self, forKey: .spacing)) ?? 0
+        margin = (try? values.decode(Double.self, forKey: .margin)) ?? 0
+        radius = (try? values.decode(Double.self, forKey: .radius)) ?? 0
+        background = (try? values.decode(CanvasBackground.self, forKey: .background)) ?? .ivory
+        self = sanitized
+    }
+    var sanitized: CollageStyle {
+        func bound(_ value: Double, _ upper: Double) -> Double { value.isFinite ? min(upper, max(0, value)) : 0 }
+        return CollageStyle(spacing: bound(spacing, 40), margin: bound(margin, 80), radius: bound(radius, 100), background: background)
+    }
+    func rect(_ frame: LayoutFrame, in size: CGSize) -> CGRect {
+        let style = sanitized
+        let unit = size.width / 1000
+        let margin = style.margin * unit, gap = style.spacing * unit / 2
+        let content = CGSize(width: max(0, size.width - 2 * margin), height: max(0, size.height - 2 * margin))
+        let raw = frame.rect(in: content).offsetBy(dx: margin, dy: margin)
+        let left = frame.x > 0 ? gap : 0, top = frame.y > 0 ? gap : 0
+        let right = frame.x + frame.width < 1 - 1e-9 ? gap : 0
+        let bottom = frame.y + frame.height < 1 - 1e-9 ? gap : 0
+        return CGRect(x: raw.minX + left, y: raw.minY + top,
+                      width: max(0, raw.width - left - right), height: max(0, raw.height - top - bottom))
+    }
+    func cornerRadius(in rect: CGRect, canvas: CGSize) -> Double {
+        min(sanitized.radius * canvas.width / 1000, min(rect.width, rect.height) / 2)
+    }
+}
+
+/// Immutable Phase 5 boundary. No selection outlines, tools or other editor chrome.
+struct RenderComposition: Sendable {
+    let draftID: UUID
+    let ratio: CanvasRatio
+    let style: CollageStyle
+    let cells: [Cell]
+    struct Cell: Sendable {
+        let asset: PhotoAsset
+        let frame: LayoutFrame
+        let crop: PhotoCrop
+    }
+}

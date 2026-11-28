@@ -22,6 +22,10 @@ final class DraftSession {
     var errorMessage: String?
     let store: DraftStore
     private let makeID: () -> UUID
+    private var saveTask: Task<Void, Never>?
+    private var saveRevisions: [UUID: Int] = [:]
+    private var unsavedIDs: Set<UUID> = []
+    var hasUnsavedEdits: Bool { activeDraft.map { unsavedIDs.contains($0.id) } ?? false }
     private var loaded = false
     private var creating = false
     private var deletedIDs: Set<UUID> = []
@@ -32,7 +36,12 @@ final class DraftSession {
     }
 
     func refresh() async {
-        do { recentDrafts = try await store.loadAll(); loaded = true }
+        do {
+            let saved = try await store.loadAll()
+            let unsaved = recentDrafts.filter { unsavedIDs.contains($0.id) }
+            recentDrafts = (unsaved + saved.filter { !unsavedIDs.contains($0.id) }).sorted { $0.updatedAt > $1.updatedAt }
+            loaded = true
+        }
         catch { errorMessage = String(localized: "Draft storage is unavailable. Try again.") }
     }
 
@@ -51,7 +60,72 @@ final class DraftSession {
     }
 
     func open(_ draft: CollageDraft) { selectedTool = .layout; activeDraft = draft }
-    func closeDraft() { activeDraft = nil }
+    func closeDraft() { persistEdits(); activeDraft = nil }
+
+    func edit(_ change: (inout CollageDraft) -> Void, completed: Bool = true) {
+        guard var draft = activeDraft, !isImporting else { return }
+        change(&draft)
+        draft.reconcileLayout()
+        draft.updatedAt = Date()
+        update(draft)
+        unsavedIDs.insert(draft.id)
+        saveRevisions[draft.id, default: 0] += 1
+        if completed { persistEdits() }
+    }
+
+    func persistEdits() {
+        guard hasUnsavedEdits, let snapshot = activeDraft else { return }
+        let previous = saveTask
+        let revision = saveRevisions[snapshot.id, default: 0]
+        saveTask = Task {
+            await previous?.value
+            do {
+                try await store.setEdits(snapshot)
+                if revision == saveRevisions[snapshot.id] { unsavedIDs.remove(snapshot.id) }
+            } catch {
+                errorMessage = String(localized: "Crop, assignments and style changes are unsaved. Try saving again.")
+            }
+        }
+    }
+
+    func flushEdits() async { persistEdits(); await saveTask?.value }
+
+    func setCrop(_ crop: PhotoCrop, assetID: UUID, completed: Bool = true) {
+        edit({ draft in
+            if draft.crops == nil { draft.crops = [:] }
+            draft.crops?[assetID] = crop
+        }, completed: completed)
+    }
+
+    func swap(_ first: UUID, _ second: UUID) {
+        guard first != second else { return }
+        edit { draft in
+            guard var layout = draft.composition?.selection,
+                  let a = layout.assetIDs.firstIndex(of: first), let b = layout.assetIDs.firstIndex(of: second) else { return }
+            layout.assetIDs.swapAt(a, b)
+            draft.layout = layout
+        }
+    }
+
+    func replace(_ selections: [ImportSelection], assetID: UUID, draftID: UUID) async {
+        guard !selections.isEmpty, !isImporting else { return }
+        guard selections.count == 1 else {
+            errorMessage = String(localized: "To replace a photo, select one image."); return
+        }
+        await flushEdits()
+        guard !hasUnsavedEdits else { return }
+        isImporting = true
+        defer { isImporting = false }
+        do {
+            let selection = selections[0]
+            let representation = try await selection.load()
+            defer { if representation.temporary { try? FileManager.default.removeItem(at: representation.url) } }
+            update(try await store.importFile(representation.url, itemID: assetID, draftID: draftID,
+                                              replacement: (selection.displayName, selection.source)))
+        } catch {
+            errorMessage = String(localized: "Replacement failed. The previous photo and crop are unchanged. Select an available JPEG, HEIC or PNG and try again.")
+        }
+    }
 
     private func update(_ draft: CollageDraft) {
         guard !deletedIDs.contains(draft.id) else { return }
@@ -70,11 +144,19 @@ final class DraftSession {
     }
 
     func chooseLayout(_ templateID: String? = nil, ratio: CanvasRatio? = nil, draftID: UUID) async {
-        do { update(try await store.setLayout(draftID: draftID, templateID: templateID, ratio: ratio)) }
-        catch { errorMessage = String(localized: "Draft storage is unavailable. Try again.") }
+        guard !isImporting, activeDraft?.id == draftID else { return }
+        edit { draft in
+            if let ratio { draft.canvasRatio = ratio }
+            if let templateID, let suggestion = CollageLayout.suggestions(assets: draft.assets, ratio: draft.ratio).first(where: { $0.id == templateID }) {
+                draft.layout = suggestion.selection
+            }
+        }
+        await flushEdits()
     }
 
     func remove(_ itemID: UUID, draftID: UUID) async {
+        await flushEdits()
+        guard !hasUnsavedEdits else { return }
         do { update(try await store.removeItem(itemID, draftID: draftID)) }
         catch { errorMessage = String(localized: "Draft storage is unavailable. Try again.") }
     }
@@ -88,6 +170,8 @@ final class DraftSession {
                 : String(localized: "To retry a photo, select one replacement.")
             return
         }
+        await flushEdits()
+        guard !hasUnsavedEdits else { return }
         isImporting = true
         defer { isImporting = false }
         do {
