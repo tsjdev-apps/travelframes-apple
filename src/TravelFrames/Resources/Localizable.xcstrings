@@ -1,79 +1,39 @@
 {
-  "sourceLanguage": "en",
-  "strings": {
-    "%lld photo slots remaining": {
-      "localizations": {
-        "de": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Noch Platz für %lld Foto"
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%lld photo slots remaining" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Noch Platz für %lld Foto"
                 }
               },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Noch Platz für %lld Fotos"
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Noch Platz für %lld Fotos"
                 }
               }
             }
           }
         },
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld photo slot remaining"
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photo slot remaining"
                 }
               },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld photo slots remaining"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld photos added": {
-      "localizations": {
-        "de": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld Foto hinzugefügt"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld Fotos hinzugefügt"
-                }
-              }
-            }
-          }
-        },
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld photo added"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld photos added"
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photo slots remaining"
                 }
               }
             }
@@ -81,39 +41,39 @@
         }
       }
     },
-    "%lld photos need attention": {
-      "localizations": {
-        "de": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld Foto benötigt Aufmerksamkeit"
+    "%lld photos added" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Foto hinzugefügt"
                 }
               },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld Fotos benötigen Aufmerksamkeit"
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Fotos hinzugefügt"
                 }
               }
             }
           }
         },
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld photo needs attention"
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photo added"
                 }
               },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld photos need attention"
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photos added"
                 }
               }
             }
@@ -121,936 +81,1434 @@
         }
       }
     },
-    "Cancel": {
-      "extractionState": "stale",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abbrechen"
+    "%lld photos need attention" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Foto benötigt Aufmerksamkeit"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Fotos benötigen Aufmerksamkeit"
+                }
+              }
+            }
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cancel"
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photo needs attention"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photos need attention"
+                }
+              }
+            }
           }
         }
       }
     },
-    "Canvas style controls will be available in a later step.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Gestaltung der Collagefläche folgt in einem späteren Schritt."
+    "Add at least two photos for layout suggestions." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge mindestens zwei Fotos für Layoutvorschläge hinzu."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Canvas style controls will be available in a later step."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add at least two photos for layout suggestions."
           }
         }
       }
     },
-    "Choose Photos to add images.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wähle Fotos, um Bilder hinzuzufügen."
+    "Add photos" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotos hinzufügen"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose Photos to add images."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add photos"
           }
         }
       }
     },
-    "Choose test photos": {
-      "extractionState": "stale",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Testfotos auswählen"
+    "Balanced grid" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgewogenes Raster"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose test photos"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Balanced grid"
           }
         }
       }
     },
-    "Close": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Schließen"
+    "Cancel" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Close"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
           }
         }
       }
     },
-    "Collage draft": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Collage-Entwurf"
+    "Cancel swap" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tauschen abbrechen"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Collage draft"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel swap"
           }
         }
       }
     },
-    "Create a collage to start arranging your travel memories.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erstelle eine Collage für deine Reiseerinnerungen."
+    "Canvas background" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leinwandhintergrund"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Create a collage to start arranging your travel memories."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canvas background"
           }
         }
       }
     },
-    "Delete draft": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Entwurf löschen"
+    "Canvas format" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leinwandformat"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete draft"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canvas format"
           }
         }
       }
     },
-    "Delete draft?": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Entwurf löschen?"
+    "Canvas style controls will be available in a later step." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Gestaltung der Collagefläche folgt in einem späteren Schritt."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete draft?"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canvas style controls will be available in a later step."
           }
         }
       }
     },
-    "Draft storage is unavailable. Try again.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der Entwurfsspeicher ist nicht verfügbar. Versuche es erneut."
+    "Charcoal" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anthrazit"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Draft storage is unavailable. Try again."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charcoal"
           }
         }
       }
     },
-    "Empty canvas": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Leere Fläche"
+    "Choose Photos to add images." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle Fotos, um Bilder hinzuzufügen."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Empty canvas"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Photos to add images."
           }
         }
       }
     },
-    "Empty collage canvas": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Leere Collagefläche"
+    "Choose test photos" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Testfotos auswählen"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Empty collage canvas"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose test photos"
           }
         }
       }
     },
-    "From Files": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aus Dateien"
+    "Close" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schließen"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "From Files"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
           }
         }
       }
     },
-    "From Photos": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aus Fotos"
+    "Collage draft" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collage-Entwurf"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "From Photos"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collage draft"
           }
         }
       }
     },
-    "Hide tools": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Werkzeuge ausblenden"
+    "Corner Radius" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eckenradius"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hide tools"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corner Radius"
           }
         }
       }
     },
-    "Import was interrupted. Select the photo again to retry.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der Import wurde unterbrochen. Wähle das Foto erneut aus, um es noch einmal zu versuchen."
+    "Create a collage to start arranging your travel memories." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstelle eine Collage für deine Reiseerinnerungen."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Import was interrupted. Select the photo again to retry."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create a collage to start arranging your travel memories."
           }
         }
       }
     },
-    "Imported photos": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Importierte Fotos"
+    "Crop, assignments and style changes are unsaved. Try saving again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Änderungen an Ausschnitten, Anordnung und Stil sind nicht gespeichert. Versuche erneut zu speichern."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Imported photos"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crop, assignments and style changes are unsaved. Try saving again."
           }
         }
       }
     },
-    "Importing photos…": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fotos werden importiert …"
+    "Delete draft" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entwurf löschen"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Importing photos…"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete draft"
           }
         }
       }
     },
-    "Layout": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Layout"
+    "Delete draft?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entwurf löschen?"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Layout"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete draft?"
           }
         }
       }
     },
-    "Layout tools will appear here when templates are available.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hier erscheinen Layoutwerkzeuge, sobald Vorlagen verfügbar sind."
+    "Draft storage is unavailable. Try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Entwurfsspeicher ist nicht verfügbar. Versuche es erneut."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Layout tools will appear here when templates are available."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Draft storage is unavailable. Try again."
           }
         }
       }
     },
-    "New Collage": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Neue Collage"
+    "Effective corner radius: %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effektiver Eckenradius: %lld"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "New Collage"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effective corner radius: %lld"
           }
         }
       }
     },
-    "Opening photo…": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Foto wird geöffnet …"
+    "Empty canvas" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leere Fläche"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opening photo…"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empty canvas"
           }
         }
       }
     },
-    "Photo %lld": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Foto %lld"
+    "Empty collage canvas" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leere Collagefläche"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Photo %lld"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empty collage canvas"
           }
         }
       }
     },
-    "Photos": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fotos"
+    "Equal vertical strips" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gleich große vertikale Streifen"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Photos"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Equal vertical strips"
           }
         }
       }
     },
-    "Preview unavailable": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vorschau nicht verfügbar"
+    "From Files" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Dateien"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preview unavailable"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From Files"
           }
         }
       }
     },
-    "Remove photo": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Foto entfernen"
+    "From Photos" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Fotos"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remove photo"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From Photos"
           }
         }
       }
     },
-    "Select again to retry": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zum Wiederholen erneut auswählen"
+    "Hide tools" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Werkzeuge ausblenden"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Select again to retry"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide tools"
           }
         }
       }
     },
-    "Show tools": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Werkzeuge einblenden"
+    "Import was interrupted. Select the photo again to retry." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Import wurde unterbrochen. Wähle das Foto erneut aus, um es noch einmal zu versuchen."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Show tools"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import was interrupted. Select the photo again to retry."
           }
         }
       }
     },
-    "Style": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stil"
+    "Imported photos" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importierte Fotos"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Style"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imported photos"
           }
         }
       }
     },
-    "The draft and its imported copies will be deleted. Source photos are kept.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der Entwurf und seine importierten Kopien werden gelöscht. Die Quellfotos bleiben erhalten."
+    "Importing photos…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotos werden importiert …"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The draft and its imported copies will be deleted. Source photos are kept."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importing photos…"
           }
         }
       }
     },
-    "The photo could not be opened. Close and select it again to retry.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Das Foto konnte nicht geöffnet werden. Schließe die Ansicht und wähle es erneut aus."
+    "Ivory" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elfenbein"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The photo could not be opened. Close and select it again to retry."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ivory"
           }
         }
       }
     },
-    "The photo could not be saved. Check available storage and try again.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Das Foto konnte nicht gespeichert werden. Prüfe den freien Speicher und versuche es erneut."
+    "Large photo beside four details" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Großes Foto neben vier Details"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The photo could not be saved. Check available storage and try again."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Large photo beside four details"
           }
         }
       }
     },
-    "The source is unavailable. Reconnect the drive or make the photo available, then select it again.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Quelle ist nicht verfügbar. Verbinde das Laufwerk erneut oder stelle das Foto bereit und wähle es erneut aus."
+    "Large photo on left" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Großes Foto links"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The source is unavailable. Reconnect the drive or make the photo available, then select it again."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Large photo on left"
           }
         }
       }
     },
-    "This image is empty, damaged or unsupported. Choose a JPEG, HEIC or PNG.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dieses Bild ist leer, beschädigt oder wird nicht unterstützt. Wähle eine JPEG-, HEIC- oder PNG-Datei."
+    "Large photo on top" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Großes Foto oben"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This image is empty, damaged or unsupported. Choose a JPEG, HEIC or PNG."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Large photo on top"
           }
         }
       }
     },
-    "Too many photos. Select only the remaining capacity shown in the editor.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zu viele Fotos. Wähle höchstens so viele Fotos aus, wie im Editor noch Plätze frei sind."
+    "Layout" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layout"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Too many photos. Select only the remaining capacity shown in the editor."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layout"
           }
         }
       }
     },
-    "TravelFrames": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TravelFrames"
+    "Layout tools will appear here when templates are available." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier erscheinen Layoutwerkzeuge, sobald Vorlagen verfügbar sind."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TravelFrames"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layout tools will appear here when templates are available."
           }
         }
       }
     },
-    "Unable to complete action": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aktion konnte nicht abgeschlossen werden"
+    "Move photo down" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto nach unten bewegen"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unable to complete action"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move photo down"
           }
         }
       }
     },
-    "Waiting for import…": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Warten auf Import …"
+    "Move photo left" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto nach links bewegen"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Waiting for import…"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move photo left"
           }
         }
       }
     },
-    "Your collage starts here": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hier beginnt deine Collage"
+    "Move photo right" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto nach rechts bewegen"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your collage starts here"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move photo right"
           }
         }
       }
     },
-    "Your next story": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deine nächste Geschichte"
+    "Move photo up" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto nach oben bewegen"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your next story"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move photo up"
           }
         }
       }
     },
-    "To retry a photo, select one replacement.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "To retry a photo, select one replacement."
+    "New Collage" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Collage"
           }
         },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wähle zum Wiederholen eines Fotos genau ein Ersatzbild aus."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Collage"
           }
         }
       }
     },
-    "Canvas format": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Canvas format"
+    "Ocean" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ozean"
           }
         },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Leinwandformat"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocean"
           }
         }
       }
     },
-    "Square 1:1": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Square 1:1"
+    "One above another" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untereinander"
           }
         },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quadrat 1:1"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One above another"
           }
         }
       }
     },
-    "Portrait 4:5": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Portrait 4:5"
+    "Open photo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto öffnen"
           }
         },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hochformat 4:5"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open photo"
           }
         }
       }
     },
-    "Story 9:16": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Story 9:16"
+    "Opening photo…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto wird geöffnet …"
           }
         },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Story 9:16"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opening photo…"
           }
         }
       }
     },
-    "Add at least two photos for layout suggestions.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add at least two photos for layout suggestions."
+    "Outer Margin" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Außenrand"
           }
         },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Füge mindestens zwei Fotos für Layoutvorschläge hinzu."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outer Margin"
           }
         }
       }
     },
-    "Add photos": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add photos"
+    "Photo %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto %lld"
           }
         },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fotos hinzufügen"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo %lld"
           }
         }
       }
     },
-    "Side by side": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Side by side"
+    "Photo %lld of %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto %lld von %lld"
           }
         },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nebeneinander"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo %lld of %lld"
           }
         }
       }
     },
-    "One above another": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "One above another"
+    "Photo Spacing" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildabstand"
           }
         },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Untereinander"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo Spacing"
           }
         }
       }
     },
-    "Large photo on top": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Large photo on top"
+    "Photos" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotos"
           }
         },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Großes Foto oben"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos"
           }
         }
       }
     },
-    "Large photo on left": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Large photo on left"
+    "Portrait 4:5" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hochformat 4:5"
           }
         },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Großes Foto links"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Portrait 4:5"
           }
         }
       }
     },
-    "Equal vertical strips": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Equal vertical strips"
+    "Position: %lld, %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Position: %lld, %lld"
           }
         },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gleich große vertikale Streifen"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Position: %lld, %lld"
           }
         }
       }
     },
-    "Balanced grid": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Balanced grid"
+    "Preview unavailable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschau nicht verfügbar"
           }
         },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ausgewogenes Raster"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preview unavailable"
           }
         }
       }
     },
-    "Two above three": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Two above three"
+    "Remove photo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto entfernen"
           }
         },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zwei über drei"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove photo"
           }
         }
       }
     },
-    "Large photo beside four details": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Large photo beside four details"
+    "Replace from Files" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Dateien ersetzen"
           }
         },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Großes Foto neben vier Details"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replace from Files"
           }
         }
       }
     },
-    "Three columns, two rows": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Three columns, two rows"
+    "Replace from Photos" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Fotos ersetzen"
           }
         },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Drei Spalten, zwei Zeilen"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replace from Photos"
           }
         }
       }
     },
-    "Two columns, three rows": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Two columns, three rows"
+    "Replacement failed. The previous photo and crop are unchanged. Select an available JPEG, HEIC or PNG and try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ersetzen fehlgeschlagen. Das bisherige Foto und sein Ausschnitt bleiben erhalten. Wähle ein verfügbares JPEG, HEIC oder PNG und versuche es erneut."
           }
         },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zwei Spalten, drei Zeilen"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replacement failed. The previous photo and crop are unchanged. Select an available JPEG, HEIC or PNG and try again."
           }
         }
       }
     },
-    "Open photo": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open photo"
+    "Reset Crop" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausschnitt zurücksetzen"
           }
         },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Foto öffnen"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset Crop"
+          }
+        }
+      }
+    },
+    "Save changes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Änderungen speichern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save changes"
+          }
+        }
+      }
+    },
+    "Select again to retry" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Wiederholen erneut auswählen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select again to retry"
+          }
+        }
+      }
+    },
+    "Selected photo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgewähltes Foto"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selected photo"
+          }
+        }
+      }
+    },
+    "Show tools" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Werkzeuge einblenden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show tools"
+          }
+        }
+      }
+    },
+    "Side by side" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nebeneinander"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Side by side"
+          }
+        }
+      }
+    },
+    "Square 1:1" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quadrat 1:1"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Square 1:1"
+          }
+        }
+      }
+    },
+    "Story 9:16" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Story 9:16"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Story 9:16"
+          }
+        }
+      }
+    },
+    "Style" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stil"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Style"
+          }
+        }
+      }
+    },
+    "Style units are thousandths of the canvas width." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stileinheiten sind Tausendstel der Leinwandbreite."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Style units are thousandths of the canvas width."
+          }
+        }
+      }
+    },
+    "Swap Photos" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotos tauschen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swap Photos"
+          }
+        }
+      }
+    },
+    "The draft and its imported copies will be deleted. Source photos are kept." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Entwurf und seine importierten Kopien werden gelöscht. Die Quellfotos bleiben erhalten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The draft and its imported copies will be deleted. Source photos are kept."
+          }
+        }
+      }
+    },
+    "The photo could not be opened. Close and select it again to retry." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Foto konnte nicht geöffnet werden. Schließe die Ansicht und wähle es erneut aus."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The photo could not be opened. Close and select it again to retry."
+          }
+        }
+      }
+    },
+    "The photo could not be saved. Check available storage and try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Foto konnte nicht gespeichert werden. Prüfe den freien Speicher und versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The photo could not be saved. Check available storage and try again."
+          }
+        }
+      }
+    },
+    "The source is unavailable. Reconnect the drive or make the photo available, then select it again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Quelle ist nicht verfügbar. Verbinde das Laufwerk erneut oder stelle das Foto bereit und wähle es erneut aus."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The source is unavailable. Reconnect the drive or make the photo available, then select it again."
+          }
+        }
+      }
+    },
+    "This image is empty, damaged or unsupported. Choose a JPEG, HEIC or PNG." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Bild ist leer, beschädigt oder wird nicht unterstützt. Wähle eine JPEG-, HEIC- oder PNG-Datei."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This image is empty, damaged or unsupported. Choose a JPEG, HEIC or PNG."
+          }
+        }
+      }
+    },
+    "Three columns, two rows" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drei Spalten, zwei Zeilen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Three columns, two rows"
+          }
+        }
+      }
+    },
+    "To replace a photo, select one image." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle zum Ersetzen eines Fotos genau ein Bild."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To replace a photo, select one image."
+          }
+        }
+      }
+    },
+    "To retry a photo, select one replacement." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle zum Wiederholen eines Fotos genau ein Ersatzbild aus."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To retry a photo, select one replacement."
+          }
+        }
+      }
+    },
+    "Too many photos. Select only the remaining capacity shown in the editor." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu viele Fotos. Wähle höchstens so viele Fotos aus, wie im Editor noch Plätze frei sind."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Too many photos. Select only the remaining capacity shown in the editor."
+          }
+        }
+      }
+    },
+    "TravelFrames" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TravelFrames"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TravelFrames"
+          }
+        }
+      }
+    },
+    "Two above three" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwei über drei"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Two above three"
+          }
+        }
+      }
+    },
+    "Two columns, three rows" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwei Spalten, drei Zeilen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Two columns, three rows"
+          }
+        }
+      }
+    },
+    "Unable to complete action" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktion konnte nicht abgeschlossen werden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unable to complete action"
+          }
+        }
+      }
+    },
+    "Waiting for import…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warten auf Import …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for import…"
+          }
+        }
+      }
+    },
+    "White" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiß"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "White"
+          }
+        }
+      }
+    },
+    "Your collage starts here" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier beginnt deine Collage"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your collage starts here"
+          }
+        }
+      }
+    },
+    "Your next story" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine nächste Geschichte"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your next story"
+          }
+        }
+      }
+    },
+    "Zoom" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom"
           }
         }
       }
     }
   },
-  "version": "1.0"
+  "version" : "1.0"
 }

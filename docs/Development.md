@@ -1,4 +1,4 @@
-# Development and Phase 4 handoff
+# Development and Phase 5 handoff
 
 TravelFrames requires Xcode 26+ with an installed iOS 26+ simulator runtime.
 The app uses Swift 6 and supports iPhone and iPad. Open
@@ -63,7 +63,8 @@ Components and rerun. Tests use local generated images and injected picker resul
 Overview → **New Collage / Neue Collage** → editor → **Photos / Fotos** →
 **From Photos / Aus Fotos** or **From Files / Aus Dateien**. Multiple successive
 selections share the same draft. Return with native Back and reopen a recent
-draft. Tap an imported thumbnail to open its app-owned original. Remove an item
+draft. Tap a collage frame to select it; **Open photo / Foto öffnen** in Photos
+opens its app-owned original. Remove an item
 in the Photos tool, or delete a draft from the overview after native destructive
 confirmation. Empty and one-photo drafts are supported.
 
@@ -72,7 +73,9 @@ progress. Navigation uses stable draft IDs, so manifest updates do not change th
 navigation identity. Inspector expansion and picker/detail presentation belong
 to the views. The existing width/height/Dynamic Type presentation rule remains:
 an inspector requires 1000 points of width, 500 of height and standard text;
-otherwise a scrollable panel appears below the canvas.
+otherwise a scrollable panel appears below the canvas. At standard text sizes,
+the tool selector stays above the scrolling controls; at accessibility sizes the
+whole panel scrolls to preserve room for expanded labels.
 
 `PhotoPicker` uses PHPicker's ordered image selection and current representation,
 without requesting broad Photos authorization. Its provider callback copies the
@@ -223,3 +226,58 @@ fixtures in a narrow German story workspace, using deterministic identities and
 circle/edge markers. These generated inputs are separate from production drafts.
 The UI restoration test imports through the deterministic picker and production
 store, selects an arrangement, changes ratio, rotates and reopens the draft.
+
+## Photo editing and style (Phase 4)
+
+Tap a frame to select it, then use Photos to pan, zoom, reset, replace or swap.
+The accent outline and checkmark are editor chrome. They are never included in
+`CollageDraft.renderComposition`, the immutable Phase 5 render input (draft ID,
+ratio, fixed sRGB background, style, upright assets, normalized frames and crops).
+Use `CollageStyle.rect(_:in:)` and `cornerRadius(in:canvas:)` for export clipping.
+Reset Crop affects only the selected photo; Style affects the whole document.
+Selection survives panel changes and rotation, and resolves to an existing asset
+when an import/removal invalidates its identity. Native Back remains available.
+
+`PhotoCrop` stores an upright source focal point in 0...1 and a zoom multiplier
+relative to aspect fill (1...6). `manual` distinguishes manual edits from the
+centered default for the future Vision phase. The visible source rectangle is
+clamped after each edit, zoom, ratio, style or assignment change. Drag translation
+is converted from the current frame's display size using the crop captured at
+gesture start. Directional buttons and a Zoom stepper provide non-gesture input.
+Reset uses the centered focal point and 1× zoom. Swapping carries the crop with
+the stable asset ID and clamps it for the destination shape. Choosing the original
+swap target or Cancel swap clears the pending operation without a document edit.
+
+Style lengths use thousandths of canvas width: spacing 0...40, margin 0...80,
+radius 0...100, all defaulting to zero. A shared internal edge receives half the
+gap from each cell; canvas edges receive no gap inset. Outer margin is independent
+of gap. These bounds keep all current templates usable at all three ratios;
+the effective radius is capped at half the smaller cell dimension. Background
+choices have fixed sRGB values and default to ivory. Appearance affects only the
+workspace. Optional schema-1 crop/style fields supply defaults for Phase 3 drafts;
+partial/unsupported style values are sanitized without dropping valid photos.
+
+Replacement accepts exactly one Photos or Files result even at six-photo capacity.
+The existing asset and crop remain published until new bytes have been copied,
+validated and committed atomically under a new identity. Cancellation or invalid
+input keeps the original document; the error explains that the prior crop remains.
+Successful replacement keeps the slot, template and style and starts a centered
+crop. Cleanup follows manifest publication and removes only the old draft-owned
+copy. External originals and copies owned by other drafts are untouched.
+
+Gesture/slider updates change in-memory state without disk writes or new image
+decodes per event. Completed edits enter an ordered save chain; tool changes,
+backgrounding and leaving the editor also flush edits. Save completion never
+replaces visible editor state. Failures keep the current values and display an
+unsaved-state message with Save changes. Asset mutations wait for pending saves.
+
+For a reproducible editing check, import three images through the Debug picker,
+choose Large photo on top, zoom and move the main photo upward with the buttons,
+then reset it. Swap the detail photos by tapping; cancel once first. Set spacing,
+margin, radius and Ocean background, leave and reopen in dark appearance. Confirm
+that the crop controls and saved style values agree. Repeat with German, maximum
+accessibility text, a small iPhone and a narrow iPad mini window. Verify VoiceOver
+reads ordinal frame names, slider values and all directional/stepper actions.
+At capacity, cancel a Files replacement before choosing a valid JPEG; also try
+invalid data and confirm that the old crop remains usable. Simulator tests use
+local generated data; real Photos/provider and physical drive checks remain manual.

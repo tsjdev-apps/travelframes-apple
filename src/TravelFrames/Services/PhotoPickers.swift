@@ -95,25 +95,33 @@ struct FilesPicker: UIViewControllerRepresentable {
 struct DeterministicPicker: View {
     let source: ImportSource
     let retrying: Bool
+    var fixtureIndex = 0
     let finished: ([ImportSelection]) -> Void
     var body: some View {
         VStack(spacing: 24) {
             Button("Cancel") { finished([]) }.accessibilityIdentifier("testPicker.cancel")
             Button("Choose test photos") {
-                let good = Self.image()
+                let good = Self.image(index: fixtureIndex)
                 let success = ImportSelection(displayName: "IMG_0001.JPG", source: source) { ImportRepresentation(url: good, temporary: true) }
                 let failure = ImportSelection(displayName: "Langer deutscher Dateiname einer fehlgeschlagenen Reiseaufnahme.png", source: source) { throw ImportFailure.unavailable }
                 finished(retrying || source == .photos ? [success] : [success, failure])
             }.accessibilityIdentifier("testPicker.choose")
         }.buttonStyle(.bordered)
     }
-    private static func image() -> URL {
+    private static func image(index: Int) -> URL {
         let url = URL.temporaryDirectory.appending(path: "uitest-\(UUID().uuidString).jpg")
-        let image = UIGraphicsImageRenderer(size: CGSize(width: 80, height: 120)).image { context in
+        let sizes = [CGSize(width: 320, height: 160), CGSize(width: 160, height: 240), CGSize(width: 200, height: 200)]
+        let size = sizes[index % sizes.count]
+        let image = UIGraphicsImageRenderer(size: size).image { context in
             UIColor.systemOrange.setFill()
-            context.fill(CGRect(x: 0, y: 0, width: 80, height: 120))
+            context.fill(CGRect(origin: .zero, size: size))
             UIColor.red.setFill()
-            context.fill(CGRect(x: 0, y: 0, width: 80, height: 10))
+            context.fill(CGRect(x: 0, y: size.height * 0.2, width: size.width, height: 5))
+            UIColor.white.setFill()
+            for mark in 0...index {
+                context.fill(CGRect(x: 8 + Double(mark) * 12, y: 8, width: 5, height: 20))
+            }
+            context.fill(CGRect(x: size.width - 16, y: size.height * 0.2 - 8, width: 8, height: 20))
         }
         try? image.jpegData(compressionQuality: 0.9)?.write(to: url)
         return url
