@@ -31,7 +31,7 @@ import ImageIO
         return url
     }
     private func imported(_ url: URL, count: Int = 1) async throws -> CollageDraft {
-        let session = DraftSession(store: store)
+        let session = DraftSession(store: store, analyzer: nil)
         await session.createDraft()
         let id = try XCTUnwrap(session.activeDraft?.id)
         for _ in 0..<count { await session.importSelections([.file(url)], draftID: id) }
@@ -65,6 +65,101 @@ import ImageIO
         }
     }
 
+    func testRealVisionPortraitOrientationAndExportContainment() async throws {
+        let resource = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "astronaut", withExtension: "png"))
+        let portrait = try XCTUnwrap(UIImage(contentsOfFile: resource.path))
+        let format = UIGraphicsImageRendererFormat(); format.scale = 1
+        // A real face at the left of a wide source: the centered square clips it.
+        let visible = UIGraphicsImageRenderer(size: CGSize(width: 1024, height: 512), format: format).image { context in
+            UIColor.gray.setFill(); context.fill(CGRect(x: 0, y: 0, width: 1024, height: 512))
+            portrait.draw(in: CGRect(x: 0, y: 0, width: 512, height: 512))
+        }
+        var observations: [CropSubject] = []
+        for orientation in [1, 6, 2] {
+            let encoded: UIImage
+            if orientation == 6 {
+                let rotated = UIImage(cgImage: try XCTUnwrap(visible.cgImage), scale: 1, orientation: .left)
+                encoded = UIGraphicsImageRenderer(size: CGSize(width: 512, height: 1024), format: format).image { _ in rotated.draw(in: CGRect(x: 0, y: 0, width: 512, height: 1024)) }
+            } else if orientation == 2 {
+                let mirrored = UIImage(cgImage: try XCTUnwrap(visible.cgImage), scale: 1, orientation: .upMirrored)
+                encoded = UIGraphicsImageRenderer(size: visible.size, format: format).image { _ in mirrored.draw(in: CGRect(origin: .zero, size: visible.size)) }
+            } else { encoded = visible }
+            let url = root.appending(path: "portrait-\(orientation).png")
+            let writer = try XCTUnwrap(CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil))
+            CGImageDestinationAddImage(writer, try XCTUnwrap(encoded.cgImage), [kCGImagePropertyOrientation: orientation] as CFDictionary)
+            XCTAssertTrue(CGImageDestinationFinalize(writer))
+            let detected = try await VisionCropAnalyzer.shared.subject(at: url)
+            let subject = try XCTUnwrap(detected)
+            observations.append(subject)
+            XCTAssertLessThan(subject.bounds.midX, 0.35)
+            XCTAssertLessThan(subject.bounds.midY, 0.5)
+            var draft = try await imported(url)
+            draft.canvasRatio = .square
+            let asset = try XCTUnwrap(draft.assets.first)
+            let crop = subject.crop(source: CGSize(width: asset.displayedWidth, height: asset.displayedHeight), frame: CGSize(width: 1080, height: 1080))
+            let rect = try XCTUnwrap(crop.visibleRect(source: CGSize(width: 1024, height: 512), frame: CGSize(width: 1080, height: 1080)))
+            XCTAssertLessThan(subject.bounds.minX * 1024, 256, "Centered crop must clip the face")
+            XCTAssertLessThanOrEqual(rect.minX / 1024, subject.bounds.minX + 0.001)
+            XCTAssertGreaterThanOrEqual(rect.maxX / 1024, subject.bounds.maxX - 0.001)
+            draft.crops = [asset.id: crop]
+            let output = try await image(draft)
+            // Both representations produce an encoded square from the same document crop.
+            XCTAssertEqual(output.width, 1080)
+            XCTAssertEqual(output.height, 1080)
+        }
+        XCTAssertEqual(observations[0].bounds.midY, observations[1].bounds.midY, accuracy: 0.03)
+        XCTAssertEqual(observations[0].bounds.midX, observations[2].bounds.midX, accuracy: 0.03)
+    }
+
+    func testRealVisionSubjectlessLandscapeKeepsCenteredUsableCrop() async throws {
+        let format = UIGraphicsImageRendererFormat(); format.scale = 1
+        let data = UIGraphicsImageRenderer(size: CGSize(width: 600, height: 300), format: format).pngData { context in
+            UIColor.gray.setFill(); context.fill(CGRect(x: 0, y: 0, width: 600, height: 300))
+        }
+        let url = root.appending(path: "subjectless-landscape.png")
+        try data.write(to: url)
+        let initial = try await imported(url)
+        let session = DraftSession(store: store)
+        session.open(initial)
+        await session.finishAnalysis()
+        await session.flushEdits()
+        var draft = try XCTUnwrap(session.activeDraft)
+        let id = try XCTUnwrap(draft.assets.first?.id)
+        XCTAssertEqual(draft.crop(for: id).x, 0.5)
+        XCTAssertEqual(draft.crop(for: id).y, 0.5)
+        XCTAssertFalse(draft.crop(for: id).analysisPending)
+        XCTAssertNil(session.errorMessage)
+        draft.canvasRatio = .square
+        let output = try await image(draft)
+        try sample(output, 540, 540, .gray)
+        session.setCrop(PhotoCrop(zoom: 2), assetID: id)
+        XCTAssertEqual(session.activeDraft?.crop(for: id).zoom, 2)
+        await session.flushEdits()
+        session.closeDraft()
+    }
+
+    func testControlledSmartSubjectReachesExportAtUpperRight() async throws {
+        let format = UIGraphicsImageRendererFormat(); format.scale = 1
+        let data = UIGraphicsImageRenderer(size: CGSize(width: 400, height: 300), format: format).pngData { context in
+            UIColor.white.setFill(); context.fill(CGRect(x: 0, y: 0, width: 400, height: 300))
+            UIColor.red.setFill(); context.fill(CGRect(x: 280, y: 36, width: 80, height: 72))
+            UIColor.blue.setFill(); context.fill(CGRect(x: 356, y: 36, width: 4, height: 72))
+        }
+        let url = root.appending(path: "controlled-subject.png")
+        try data.write(to: url)
+        var draft = try await imported(url)
+        draft.canvasRatio = .square
+        let subject = try XCTUnwrap(CropSubject.vision(CGRect(x: 0.70, y: 0.64, width: 0.20, height: 0.24)))
+        let asset = try XCTUnwrap(draft.assets.first)
+        draft.crops = [asset.id: subject.crop(source: CGSize(width: 400, height: 300), frame: CGSize(width: 1080, height: 1080))]
+        let output = try await image(draft)
+        // Independent expectation: source x=356.7,y=55.6 maps to output (1068,200).
+        // The centered crop would show red here and entirely clip this blue edge.
+        try sample(output, 1068, 200, .blue)
+        try sample(output, 900, 200, .red)
+        try sample(output, 900, 800, .white)
+    }
+
     func testEncodingsSizesAndOpaqueBackgroundForEveryRatio() async throws {
         var draft = try await imported(fixture())
         draft.style = CollageStyle(margin: 30, background: .ocean)
@@ -84,7 +179,7 @@ import ImageIO
         let first = try fixture("lead.png")
         let second = try fixture("left.png", color: .green)
         let third = try fixture("right.png", color: .blue)
-        let session = DraftSession(store: store)
+        let session = DraftSession(store: store, analyzer: nil)
         await session.createDraft()
         let id = try XCTUnwrap(session.activeDraft?.id)
         for url in [first, second, third] { await session.importSelections([.file(url)], draftID: id) }
@@ -159,7 +254,7 @@ import ImageIO
     }
 
     func testSnapshotUsesLatestUnsavedCropAndSurvivesDeletion() async throws {
-        let session = DraftSession(store: store)
+        let session = DraftSession(store: store, analyzer: nil)
         await session.createDraft()
         let id = try XCTUnwrap(session.activeDraft?.id)
         await session.importSelections([.file(try fixture())], draftID: id)
@@ -266,7 +361,7 @@ import ImageIO
     func testMixedSourcesEditDisconnectReopenAndSave() async throws {
         let photo = try fixture("photo.heic", orientation: 6, type: "public.heic")
         let file = try fixture("drive.jpg", type: "public.jpeg")
-        let session = DraftSession(store: store)
+        let session = DraftSession(store: store, analyzer: nil)
         await session.createDraft()
         let id = try XCTUnwrap(session.activeDraft?.id)
         await session.importSelections([ImportSelection(displayName: "Photos HEIC", source: .photos) { ImportRepresentation(url: photo) }, .file(file), .file(file)], draftID: id)
