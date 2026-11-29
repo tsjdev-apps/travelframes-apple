@@ -136,6 +136,9 @@ struct PhotoCrop: Codable, Hashable, Sendable {
     var y = 0.5
     var zoom = 1.0
     var manual = false
+    var analysisPending = true
+    var smartX: Double?
+    var smartY: Double?
 
     init(x: Double = 0.5, y: Double = 0.5, zoom: Double = 1, manual: Bool = false) {
         self.x = x; self.y = y; self.zoom = zoom; self.manual = manual
@@ -146,6 +149,10 @@ struct PhotoCrop: Codable, Hashable, Sendable {
         y = (try? values.decode(Double.self, forKey: .y)) ?? 0.5
         zoom = (try? values.decode(Double.self, forKey: .zoom)) ?? 1
         manual = (try? values.decode(Bool.self, forKey: .manual)) ?? false
+        // Explicit older crops have ambiguous provenance: preserve them.
+        analysisPending = (try? values.decode(Bool.self, forKey: .analysisPending)) ?? false
+        smartX = try? values.decode(Double.self, forKey: .smartX)
+        smartY = try? values.decode(Double.self, forKey: .smartY)
     }
 
     func clamped(source: CGSize, frame: CGSize) -> PhotoCrop {

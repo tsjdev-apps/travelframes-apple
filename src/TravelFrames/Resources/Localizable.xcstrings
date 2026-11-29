@@ -1,6 +1,22 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Restores the suggested crop, or centers the photo while analysis is pending." : {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restores the suggested crop, or centers the photo while analysis is pending."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stellt den vorgeschlagenen Ausschnitt wieder her oder zentriert das Foto, während die Analyse läuft."
+          }
+        }
+      }
+    },
     "%lld × %lld pixels" : {
       "localizations" : {
         "de" : {

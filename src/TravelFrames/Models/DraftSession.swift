@@ -26,11 +26,17 @@ final class DraftSession {
     private var saveRevisions: [UUID: Int] = [:]
     private var unsavedIDs: Set<UUID> = []
     var hasUnsavedEdits: Bool { activeDraft.map { unsavedIDs.contains($0.id) } ?? false }
+    private let analyzer: (any CropAnalyzing)?
+    private(set) var analysisTask: Task<Void, Never>?
+    private var analysisGeneration = UUID()
+    private var subjects: [UUID: CropSubject] = [:]
+    private var activeCropEdits: Set<UUID> = []
     private var loaded = false
     private var creating = false
     private var deletedIDs: Set<UUID> = []
 
-    init(store: DraftStore = DraftStore(root: DraftStore.applicationRoot), makeID: @escaping () -> UUID = UUID.init) {
+    init(store: DraftStore = DraftStore(root: DraftStore.applicationRoot), makeID: @escaping () -> UUID = UUID.init, analyzer: (any CropAnalyzing)? = VisionCropAnalyzer.shared) {
+        self.analyzer = analyzer
         self.store = store
         self.makeID = makeID
     }
@@ -59,13 +65,27 @@ final class DraftSession {
         } catch { errorMessage = String(localized: "Draft storage is unavailable. Try again.") }
     }
 
-    func open(_ draft: CollageDraft) { selectedTool = .layout; activeDraft = draft }
-    func closeDraft() { persistEdits(); activeDraft = nil }
+    func open(_ draft: CollageDraft) {
+        cancelAnalysis()
+        subjects = [:]
+        activeCropEdits = []
+        selectedTool = .layout
+        activeDraft = draft
+        startAnalysis()
+    }
+    func closeDraft() {
+        cancelAnalysis()
+        subjects = [:]
+        activeCropEdits = []
+        persistEdits()
+        activeDraft = nil
+    }
 
     func edit(_ change: (inout CollageDraft) -> Void, completed: Bool = true) {
         guard var draft = activeDraft, !isImporting else { return }
         change(&draft)
         draft.reconcileLayout()
+        remapDefaults(&draft)
         draft.updatedAt = Date()
         update(draft)
         unsavedIDs.insert(draft.id)
@@ -91,11 +111,80 @@ final class DraftSession {
     func flushEdits() async { persistEdits(); await saveTask?.value }
 
     func setCrop(_ crop: PhotoCrop, assetID: UUID, completed: Bool = true) {
+        if completed { activeCropEdits.remove(assetID) } else { activeCropEdits.insert(assetID) }
         edit({ draft in
+            var owned = crop
+            let previous = draft.crop(for: assetID)
+            owned.manual = true
+            owned.analysisPending = previous.analysisPending
+            owned.smartX = previous.smartX
+            owned.smartY = previous.smartY
             if draft.crops == nil { draft.crops = [:] }
-            draft.crops?[assetID] = crop
+            draft.crops?[assetID] = owned
         }, completed: completed)
     }
+
+    func resetCrop(assetID: UUID) {
+        activeCropEdits.remove(assetID)
+        edit { draft in
+            let previous = draft.crop(for: assetID)
+            var crop = PhotoCrop(x: previous.smartX ?? 0.5, y: previous.smartY ?? 0.5)
+            crop.analysisPending = previous.analysisPending
+            crop.smartX = previous.smartX
+            crop.smartY = previous.smartY
+            draft.crops?[assetID] = crop
+        }
+        startAnalysis()
+    }
+
+    private func cancelAnalysis() {
+        analysisGeneration = UUID()
+        analysisTask?.cancel()
+        analysisTask = nil
+    }
+
+    private func remapDefaults(_ draft: inout CollageDraft) {
+        guard let composition = draft.renderComposition else { return }
+        for cell in composition.cells {
+            let id = cell.asset.id
+            guard let subject = subjects[id], !activeCropEdits.contains(id) else { continue }
+            let frame = draft.resolvedStyle.rect(cell.frame, in: CGSize(width: 1000, height: 1000 / draft.ratio.aspect)).size
+            var proposed = subject.crop(source: CGSize(width: cell.asset.displayedWidth, height: cell.asset.displayedHeight), frame: frame)
+            proposed.analysisPending = false
+            proposed.smartX = proposed.x; proposed.smartY = proposed.y
+            if !draft.crop(for: id).manual { draft.crops?[id] = proposed }
+        }
+    }
+
+    private func startAnalysis() {
+        guard let analyzer, analysisTask == nil, !isImporting, let draftID = activeDraft?.id else { return }
+        let generation = analysisGeneration
+        analysisTask = Task { [weak self] in
+            guard let self else { return }
+            while !Task.isCancelled, generation == analysisGeneration,
+                  let draft = activeDraft, draft.id == draftID,
+                  let asset = draft.assets.first(where: { draft.crop(for: $0.id).analysisPending && !draft.crop(for: $0.id).manual }) {
+                let subject = try? await analyzer.subject(at: store.originalURL(asset, draftID: draftID))
+                guard !Task.isCancelled, generation == analysisGeneration,
+                      let current = activeDraft, current.id == draftID,
+                      current.assets.contains(asset), !isImporting else { break }
+                // Evidence follows the asset, geometry is resolved only at commit.
+                if let subject { subjects[asset.id] = subject }
+                if !current.crop(for: asset.id).manual && !activeCropEdits.contains(asset.id) {
+                    edit { changed in
+                        var crop = changed.crop(for: asset.id)
+                        crop.analysisPending = false
+                        crop.smartX = 0.5; crop.smartY = 0.5
+                        changed.crops?[asset.id] = crop
+                    }
+                }
+            }
+            if generation == analysisGeneration { analysisTask = nil }
+        }
+    }
+
+    /// Also lets deterministic tests await commit, without timing sleeps.
+    func finishAnalysis() async { await analysisTask?.value }
 
     func swap(_ first: UUID, _ second: UUID) {
         guard first != second else { return }
@@ -112,6 +201,8 @@ final class DraftSession {
         guard selections.count == 1 else {
             errorMessage = String(localized: "To replace a photo, select one image."); return
         }
+        cancelAnalysis()
+        defer { startAnalysis() }
         await flushEdits()
         guard !hasUnsavedEdits else { return }
         isImporting = true
@@ -129,12 +220,22 @@ final class DraftSession {
 
     private func update(_ draft: CollageDraft) {
         guard !deletedIDs.contains(draft.id) else { return }
-        if activeDraft?.id == draft.id { activeDraft = draft }
+        if activeDraft?.id == draft.id {
+            let currentIDs = Set(draft.assets.map(\.id))
+            subjects = subjects.filter { currentIDs.contains($0.key) }
+            activeCropEdits.formIntersection(currentIDs)
+            activeDraft = draft
+        }
         recentDrafts.removeAll { $0.id == draft.id }
         recentDrafts.insert(draft, at: 0)
     }
 
     func delete(_ id: UUID) async {
+        if activeDraft?.id == id {
+            cancelAnalysis()
+            await flushEdits()
+        }
+        defer { startAnalysis() }
         do {
             try await store.delete(id)
             deletedIDs.insert(id)
@@ -155,6 +256,8 @@ final class DraftSession {
     }
 
     func remove(_ itemID: UUID, draftID: UUID) async {
+        cancelAnalysis()
+        defer { startAnalysis() }
         await flushEdits()
         guard !hasUnsavedEdits else { return }
         do { update(try await store.removeItem(itemID, draftID: draftID)) }
@@ -170,6 +273,8 @@ final class DraftSession {
                 : String(localized: "To retry a photo, select one replacement.")
             return
         }
+        cancelAnalysis()
+        defer { startAnalysis() }
         await flushEdits()
         guard !hasUnsavedEdits else { return }
         isImporting = true
