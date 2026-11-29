@@ -1,4 +1,4 @@
-# Development and Phase 5 handoff
+# Development and Phase 6 handoff
 
 TravelFrames requires Xcode 26+ with an installed iOS 26+ simulator runtime.
 The app uses Swift 6 and supports iPhone and iPad. Open
@@ -244,7 +244,7 @@ centered default for the future Vision phase. The visible source rectangle is
 clamped after each edit, zoom, ratio, style or assignment change. Drag translation
 is converted from the current frame's display size using the crop captured at
 gesture start. Directional buttons and a Zoom stepper provide non-gesture input.
-Reset uses the centered focal point and 1× zoom. Swapping carries the crop with
+Reset uses the known suggested focal point (centered while pending) and 1× zoom. Swapping carries the crop with
 the stable asset ID and clamps it for the destination shape. Choosing the original
 swap target or Cancel swap clears the pending operation without a document edit.
 
@@ -377,3 +377,85 @@ writers, without personal Photos access. The launch flag
 Simulator tests establish rendering and controlled flow behavior. They do not
 establish real peripheral behavior, physical-device Photos encoding or first-use
 system prompt presentation. Record those observations in `docs/Verification.md`.
+
+## Smart Crop (Phase 6)
+
+Newly imported local photos receive a centered crop immediately. The editor and
+export remain available during analysis. `Services/SmartCrop.swift` uses Vision
+face rectangles first, then attention-based saliency. The largest rectangle with
+confidence at least 0.5 wins; equal areas prefer the topmost, then leftmost box.
+No face recognition, identity storage, network request or additional permission
+is involved. Empty, unsupported and failed analysis is an ordinary centered
+fallback and never an import error.
+
+ImageIO decodes an upright thumbnail with a maximum edge of 1600 pixels from the
+app-owned original, applying EXIF rotations and mirrors once. Vision receives
+those pixels with `.up`. Its bottom-left box `(x,y,w,h)` becomes top-left
+`(x,1-y-h,w,h)`. Subject bounds remain normalized to the full upright source;
+thumbnail pixels never become document crop coordinates. The serial shared
+`VisionCropAnalyzer` actor bounds decoding and inference to one source at a time,
+away from the main actor. Simulators explicitly use supported CPU compute devices
+because GPU/ANE inference support varies across hosts and runtimes.
+
+The crop uses default aspect-fill scale, without extra zoom. Each axis chooses
+the nearest centered window that contains the complete subject interval. If the
+interval is wider than the window, it centers that interval, then clamps to image
+edges. The nearest-centered rule also resolves multiple equally useful windows.
+Preview and export use the same committed `PhotoCrop.visibleRect` value.
+
+`DraftSession` serializes requests and checks the active draft, request generation
+and complete immutable asset identity after every suspension. Closing/deleting a
+draft or starting an asset mutation cancels the session task and invalidates its
+generation. An already running synchronous Vision call may finish, but cannot
+commit after cancellation. Replacement receives a new asset ID. Swaps, ratio,
+layout and style edits remap cached subject bounds using the current frame, not
+request-time dimensions. The cache belongs only to the open session. Established
+crops stay stable on reopening; no durable observation collection is needed.
+
+Schema 1 extends each crop with `analysisPending` and optional `smartX/smartY`.
+The effective x/y/zoom and manual flag remain authoritative. An explicit crop
+without the new marker is considered established and is never analyzed on load,
+including older non-centered crops with an ambiguous manual flag. Missing crops
+are eligible. Completed automatic crops persist their default focal point and
+stop requesting analysis. Pan, pinch, slider and directional commands claim
+manual ownership even if their result equals the centered crop. Active gesture
+assets are excluded from automatic remapping. Late evidence cannot change any
+field of an owned manual crop. Reset restores the known smart default at 1×;
+while analysis is pending it centers immediately and remains eligible. A cached
+late observation can supply the default when Reset is explicitly invoked. An old
+crop with no known smart default resets to center without starting analysis.
+
+Export captures the immutable composition synchronously when saving begins;
+subsequent analysis cannot change that snapshot. Save failure uses the existing
+unsaved-edit recovery. Analysis itself has no user-facing failure alert.
+
+### Reproduce and hand off to Phase 7
+
+Run the complete commands above. `SmartCropTests` uses continuations, rather than
+sleeps, to hold a request until manual editing, replacement or closure. It also
+covers empty/error evidence, legacy eligibility, swap/ratio remapping and reset.
+`CollageExportTests.testControlledSmartSubjectReachesExportAtUpperRight` verifies
+the supplied `(0.70,0.64,0.20,0.24)` Vision box via independent output pixels.
+`testRealVisionPortraitOrientationAndExportContainment` runs the production
+adapter on the test-only public-domain NASA portrait and on equivalent rotated
+and mirrored encodings. `testRealVisionSubjectlessLandscapeKeepsCenteredUsableCrop`
+also runs the production adapter on a generated uniform landscape and verifies
+centered framing, export and subsequent manual editing. Detection assertions
+are behavioral and tolerant.
+Fixture provenance is in `tests/TravelFramesTests/Fixtures/README.md`.
+
+Xcode previews named **Smart Crop · before**, **suggested**, and **manual override**
+use an anonymous drawn portrait and controlled subject bounds. They are separate
+from production imports and do not establish real Vision detection or performance.
+
+For physical acceptance on iPad mini, record the device, OS and build. In airplane
+mode, import a local off-center portrait and a landscape with no clear subject.
+Verify containment where feasible, centered fallback otherwise, and exported
+framing. Import six local photos and immediately pan one while analysis runs;
+verify responsive editing, then close/relaunch and verify the exact manual crop.
+Record observed responsiveness or a profiler trace without inferring physical
+performance from simulator duration. Use the NASA fixture or a developer-owned
+portrait; keep private photos out of logs. Repeat reset during pending analysis,
+replacement, swap and closure. The Phase 7 sample is a three-photo `three.top.v1`
+composition in Story ratio with the portrait manually zoomed to 2×, saved and
+reopened; the ownership marker and export must retain that framing.

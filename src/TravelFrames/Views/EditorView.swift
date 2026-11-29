@@ -287,8 +287,9 @@ struct EditorView: View {
             Text("Selected photo").font(.headline)
             Button("Open photo") { inspecting = current.items.first { $0.id == asset.id } }
                 .accessibilityIdentifier("openSelectedPhoto")
-            Button("Reset Crop") { session.setCrop(PhotoCrop(), assetID: asset.id) }
+            Button("Reset Crop") { session.resetCrop(assetID: asset.id) }
                 .accessibilityIdentifier("resetCrop")
+                .accessibilityHint(Text("Restores the suggested crop, or centers the photo while analysis is pending."))
             Slider(value: Binding(get: { current.crop(for: asset.id).zoom }, set: { value in
                 var changed = current.crop(for: asset.id); changed.zoom = value; changed.manual = true
                 session.setCrop(changed, assetID: asset.id, completed: false)
@@ -653,18 +654,22 @@ private struct LayoutPhoto: View {
     layoutFixturePreview(count: 6, ratio: .story).environment(\.locale, Locale(identifier: "de"))
 }
 
+#Preview("Smart Crop · before") { layoutFixturePreview(count: 2, ratio: .square, smartPhase: 0) }
+#Preview("Smart Crop · suggested") { layoutFixturePreview(count: 2, ratio: .square, smartPhase: 1) }
+#Preview("Smart Crop · manual override") { layoutFixturePreview(count: 2, ratio: .square, smartPhase: 2) }
+
 /// Neutral local fixtures with stable identities and visible circles/seams.
-@MainActor private func layoutFixturePreview(count: Int, ratio: CanvasRatio) -> some View {
+@MainActor private func layoutFixturePreview(count: Int, ratio: CanvasRatio, smartPhase: Int? = nil) -> some View {
     let draftID = UUID(uuidString: "00000000-0000-0000-0000-000000000030")!
     let store = DraftStore(root: URL.temporaryDirectory.appending(path: "TravelFramesLayoutPreviews/\(count)"))
-    let session = DraftSession(store: store)
+    let session = DraftSession(store: store, analyzer: nil)
     var draft = CollageDraft(id: draftID)
     draft.canvasRatio = ratio
     try? FileManager.default.createDirectory(at: store.directory(draftID).appending(path: "thumbnails"), withIntermediateDirectories: true)
     for index in 0..<count {
         let id = UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", index + 101))!
         let sizes = count == 2 ? [CGSize(width: 160, height: 240)] : [CGSize(width: 320, height: 160), CGSize(width: 160, height: 240), CGSize(width: 200, height: 200)]
-        let size = sizes[index % sizes.count]
+        let size = smartPhase == nil ? sizes[index % sizes.count] : CGSize(width: 400, height: 300)
         let image = UIGraphicsImageRenderer(size: size).image { context in
             let cg = context.cgContext
             UIColor(white: 0.25 + Double(index) * 0.1, alpha: 1).setFill()
@@ -673,6 +678,14 @@ private struct LayoutPhoto: View {
             cg.strokeEllipse(in: CGRect(x: size.width / 2 - 35, y: size.height / 2 - 35, width: 70, height: 70))
             UIColor.systemOrange.setFill()
             context.fill(CGRect(x: 8, y: 8, width: 12, height: size.height - 16))
+            if smartPhase != nil {
+                // Anonymous drawn portrait; no third-party face image in app previews.
+                let head = CGRect(x: size.width * 0.7, y: size.height * 0.12, width: size.width * 0.2, height: size.height * 0.24)
+                UIColor.white.setFill(); cg.fillEllipse(in: head)
+                UIColor.black.setFill()
+                cg.fillEllipse(in: CGRect(x: head.minX + 18, y: head.minY + 22, width: 6, height: 6))
+                cg.fillEllipse(in: CGRect(x: head.maxX - 24, y: head.minY + 22, width: 6, height: 6))
+            }
             (String(UnicodeScalar(65 + index)!) as NSString).draw(at: CGPoint(x: 28, y: 12), withAttributes: [.font: UIFont.systemFont(ofSize: 28), .foregroundColor: UIColor.white])
         }
         try? image.jpegData(compressionQuality: 0.9)?.write(to: store.thumbnailURL(id, draftID: draftID))
@@ -684,8 +697,18 @@ private struct LayoutPhoto: View {
         draft.style = CollageStyle(spacing: 24, margin: 35, radius: 60, background: .ocean)
         if let id = draft.assets.dropFirst().first?.id { draft.crops?[id] = PhotoCrop(x: 0.65, y: 0.6, zoom: 2, manual: true) }
     }
+    if let smartPhase, smartPhase > 0, let cells = draft.renderComposition?.cells {
+        for cell in cells {
+            let size = draft.resolvedStyle.rect(cell.frame, in: CGSize(width: 1000, height: 1000 / ratio.aspect)).size
+            let subject = CropSubject(bounds: CGRect(x: 0.7, y: 0.12, width: 0.2, height: 0.24))
+            var crop = subject.crop(source: CGSize(width: cell.asset.displayedWidth, height: cell.asset.displayedHeight), frame: size)
+            crop.analysisPending = false; crop.smartX = crop.x; crop.smartY = crop.y
+            if smartPhase == 2 { crop.x = 0.4; crop.zoom = 2; crop.manual = true }
+            draft.crops?[cell.asset.id] = crop
+        }
+    }
     session.open(draft)
-    session.selectedTool = count == 6 ? .photos : .style
+    session.selectedTool = count == 6 || smartPhase != nil ? .photos : .style
     let selected = count == 3 ? draft.assets.dropFirst().first?.id : draft.assets.first?.id
     return NavigationStack {
         EditorView(session: session, draft: draft, selectedID: selected, swapSource: count == 6 ? selected : nil)

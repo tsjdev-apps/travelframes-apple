@@ -92,7 +92,7 @@ final class PhotoImportTests: XCTestCase {
     }
 
     func testCropSwapStyleReplacementAndLegacyReopening() async throws {
-        let session = DraftSession(store: store)
+        let session = DraftSession(store: store, analyzer: nil)
         await session.createDraft()
         let id = try XCTUnwrap(session.activeDraft?.id)
         let source = try fixture("editing.jpg")
@@ -105,7 +105,7 @@ final class PhotoImportTests: XCTestCase {
         XCTAssertNotEqual(moved.crop(for: ids[0]), initial.crop(for: ids[0]))
         XCTAssertEqual(moved.crop(for: ids[1]), initial.crop(for: ids[1]))
         XCTAssertEqual(moved.crop(for: ids[2]), initial.crop(for: ids[2]))
-        session.setCrop(PhotoCrop(), assetID: ids[0])
+        session.resetCrop(assetID: ids[0])
         XCTAssertEqual(session.activeDraft?.crop(for: ids[0]), PhotoCrop())
         session.setCrop(PhotoCrop(x: 0.7, y: 0.6, zoom: 2, manual: true), assetID: ids[0])
         session.swap(ids[0], ids[1]) // Different destination aspects.
@@ -136,7 +136,7 @@ final class PhotoImportTests: XCTestCase {
     }
 
     func testReplacementAtCapacityStagesBeforePublicationAndCleansOwnedBytes() async throws {
-        let session = DraftSession(store: store)
+        let session = DraftSession(store: store, analyzer: nil)
         await session.createDraft()
         let id = try XCTUnwrap(session.activeDraft?.id)
         let source = try fixture("six.jpg")
@@ -153,7 +153,7 @@ final class PhotoImportTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: store.originalURL(target, draftID: id).path))
         let replacement = try fixture("new.jpg", orientation: 6)
         let failing = DraftStore(root: home.appending(path: "drafts"), beforeManifest: { throw ImportFailure.storage })
-        let failedReplacement = DraftSession(store: failing)
+        let failedReplacement = DraftSession(store: failing, analyzer: nil)
         failedReplacement.open(before)
         await failedReplacement.replace([.file(replacement)], assetID: target.id, draftID: id)
         XCTAssertEqual(failedReplacement.activeDraft, before)
@@ -174,11 +174,11 @@ final class PhotoImportTests: XCTestCase {
     }
 
     func testFailedEditSaveRetainsVisibleStateAndCloseFlushesLatestEdit() async throws {
-        let session = DraftSession(store: store)
+        let session = DraftSession(store: store, analyzer: nil)
         await session.createDraft()
         let id = try XCTUnwrap(session.activeDraft?.id)
         let failing = DraftStore(root: home.appending(path: "drafts"), beforeManifest: { throw ImportFailure.storage })
-        let failedSession = DraftSession(store: failing)
+        let failedSession = DraftSession(store: failing, analyzer: nil)
         failedSession.open(try XCTUnwrap(session.activeDraft))
         failedSession.edit { $0.style = CollageStyle(spacing: 27, background: .charcoal) }
         await failedSession.flushEdits()
@@ -195,7 +195,7 @@ final class PhotoImportTests: XCTestCase {
     }
 
     func testLayoutPersistsThroughProductionStoreAndCountChanges() async throws {
-        let session = DraftSession(store: store)
+        let session = DraftSession(store: store, analyzer: nil)
         await session.createDraft()
         let id = try XCTUnwrap(session.activeDraft?.id)
         let source = try fixture("layout.jpg")
@@ -226,7 +226,7 @@ final class PhotoImportTests: XCTestCase {
     }
 
     func testMixedSourcesExpireAndReopenFullSizeWithUprightRegeneratedThumbnail() async throws {
-        let session = DraftSession(store: store)
+        let session = DraftSession(store: store, analyzer: nil)
         await session.createDraft()
         let draftID = try XCTUnwrap(session.activeDraft?.id)
         let heic = try fixture("portrait.heic", type: "public.heic", orientation: 6)
@@ -263,7 +263,7 @@ final class PhotoImportTests: XCTestCase {
         let broken = sources.appending(path: "truncated.png")
         let validPNG = try fixture("valid.png", type: "public.png")
         try Data(contentsOf: validPNG).prefix(40).write(to: broken)
-        let session = DraftSession(store: store)
+        let session = DraftSession(store: store, analyzer: nil)
         await session.createDraft()
         let id = try XCTUnwrap(session.activeDraft?.id)
         await session.importSelections([
@@ -296,7 +296,7 @@ final class PhotoImportTests: XCTestCase {
     func testInterruptedCopyAndRetryPreserveEarlierItemsAndDeleteIsIsolated() async throws {
         let image = try fixture("source.jpg")
         let missing = sources.appending(path: "missing.jpg")
-        let session = DraftSession(store: store)
+        let session = DraftSession(store: store, analyzer: nil)
         await session.createDraft()
         let id = try XCTUnwrap(session.activeDraft?.id)
         await session.importSelections([.file(image), .file(missing), .file(image)], draftID: id)
@@ -352,7 +352,7 @@ final class PhotoImportTests: XCTestCase {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let link = sources.appending(path: "link.jpg")
         try FileManager.default.createSymbolicLink(at: link, withDestinationURL: image)
-        let session = DraftSession(store: store)
+        let session = DraftSession(store: store, analyzer: nil)
         await session.createDraft()
         let id = try XCTUnwrap(session.activeDraft?.id)
         let emptyDrafts = try await store.loadAll()
@@ -367,7 +367,7 @@ final class PhotoImportTests: XCTestCase {
 
     func testDeletingWhileProviderIsSuspendedIgnoresLateSessionUpdate() async throws {
         let image = try fixture("valid.jpg")
-        let session = DraftSession(store: store)
+        let session = DraftSession(store: store, analyzer: nil)
         await session.createDraft()
         let id = try XCTUnwrap(session.activeDraft?.id)
         let gate = TransferGate()
@@ -390,7 +390,7 @@ final class PhotoImportTests: XCTestCase {
     func testManifestWriteFailureDoesNotPublishOriginal() async throws {
         let image = try fixture("source.jpg")
         let failingStore = DraftStore(root: home.appending(path: "drafts"), beforeManifest: { throw ImportFailure.storage })
-        let session = DraftSession(store: failingStore)
+        let session = DraftSession(store: failingStore, analyzer: nil)
         await session.createDraft()
         let id = try XCTUnwrap(session.activeDraft?.id)
         await session.importSelections([.file(image)], draftID: id)
@@ -569,5 +569,216 @@ final class CropAndStyleTests: XCTestCase {
         XCTAssertEqual(partial.spacing, 40)
         XCTAssertEqual(partial.margin, 0)
         XCTAssertEqual(partial.background, .ivory)
+    }
+}
+
+
+private actor CropGate: CropAnalyzing {
+    private var received = false
+    private var waiter: CheckedContinuation<Void, Never>?
+    private var completion: CheckedContinuation<CropSubject?, Never>?
+    func subject(at url: URL) async throws -> CropSubject? {
+        // Only block the first source; later sources receive a centered fallback.
+        if received { return nil }
+        received = true
+        return await withCheckedContinuation { continuation in
+            completion = continuation
+            waiter?.resume(); waiter = nil
+        }
+    }
+    func waitForRequest() async {
+        if !received { await withCheckedContinuation { waiter = $0 } }
+    }
+    func release(_ subject: CropSubject?) { completion?.resume(returning: subject); completion = nil }
+}
+
+@MainActor
+final class SmartCropTests: XCTestCase {
+    private let face = CGRect(x: 0.70, y: 0.64, width: 0.20, height: 0.24)
+
+    func testCoordinateConversionSelectionAndMinimalContainment() throws {
+        let subject = try XCTUnwrap(CropSubject.vision(face))
+        XCTAssertEqual(subject.bounds.minX, 0.70, accuracy: 1e-9)
+        XCTAssertEqual(subject.bounds.minY, 0.12, accuracy: 1e-9)
+        XCTAssertEqual(subject.bounds.midY, 0.24, accuracy: 1e-9)
+        let source = CGSize(width: 4000, height: 3000)
+        let square = CGSize(width: 1000, height: 1000)
+        let crop = subject.crop(source: source, frame: square)
+        let rect = try XCTUnwrap(crop.visibleRect(source: source, frame: square))
+        XCTAssertEqual(rect.minX / 4000, 0.15, accuracy: 1e-9)
+        XCTAssertEqual(rect.maxX / 4000, 0.90, accuracy: 1e-9)
+        XCTAssertEqual(crop.zoom, 1)
+        XCTAssertEqual(crop.y, 0.5)
+        let left = CGRect(x: 0.02, y: 0.75, width: 0.1, height: 0.1)
+        let bottom = CGRect(x: 0.8, y: 0.02, width: 0.1, height: 0.1)
+        XCTAssertEqual(CropSubject.vision(left)?.bounds.minY ?? -1, 0.15, accuracy: 1e-9)
+        XCTAssertEqual(CropSubject.vision(bottom)?.bounds.maxY ?? -1, 0.98, accuracy: 1e-9)
+        XCTAssertEqual(CropSubject.select(faces: [(left, 0.9), (face, 0.9)], saliency: []), subject)
+        XCTAssertEqual(CropSubject.select(faces: [(face, 0.1)], saliency: [(left, 0.9)]), CropSubject.vision(left))
+        XCTAssertEqual(CropSubject.select(faces: [(bottom, 0.9), (left, 0.9)], saliency: []), CropSubject.vision(left))
+        XCTAssertNil(CropSubject.select(faces: [], saliency: []))
+        XCTAssertNil(CropSubject.vision(CGRect(x: -1, y: 0, width: 1, height: 1)))
+        let wide = try XCTUnwrap(CropSubject.vision(CGRect(x: 0.1, y: 0.2, width: 0.8, height: 0.5)))
+        let narrow = CGSize(width: 9, height: 16)
+        let best = wide.crop(source: source, frame: narrow)
+        let bounds = try XCTUnwrap(best.visibleRect(source: source, frame: narrow))
+        XCTAssertEqual(best.zoom, 1)
+        XCTAssertEqual(bounds.midX, 2000, accuracy: 1e-9)
+        XCTAssertGreaterThanOrEqual(bounds.minX, 0)
+        XCTAssertLessThanOrEqual(bounds.maxX, 4000)
+    }
+
+    private func storedDraft(_ store: DraftStore) async throws -> CollageDraft {
+        var draft = try await store.create(UUID())
+        // Synthetic subject evidence is separate from production and requires no face photo.
+        let url = store.directory(draft.id).appending(path: "fixture.png")
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 400, height: 300))
+        let data = renderer.pngData { context in
+            UIColor.white.setFill(); context.fill(CGRect(x: 0, y: 0, width: 400, height: 300))
+            UIColor.red.setFill(); context.fill(CGRect(x: 280, y: 36, width: 80, height: 72))
+        }
+        try data.write(to: url)
+        draft = try await store.enqueue((0..<3).map { ("Fixture \($0)", ImportSource.files) }, draftID: draft.id)
+        for item in draft.items { draft = try await store.importFile(url, itemID: item.id, draftID: draft.id) }
+        return draft
+    }
+
+    func testDelayedResultCannotOverrideManualCropAndRelaunch() async throws {
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = DraftStore(root: root), gate = CropGate()
+        let draft = try await storedDraft(store)
+        let session = DraftSession(store: store, analyzer: gate)
+        session.open(draft)
+        await gate.waitForRequest()
+        let id = draft.assets[0].id
+        // Even a gesture returning exactly to center claims ownership.
+        session.setCrop(PhotoCrop().panned(translation: .zero, source: CGSize(width: 400, height: 300), frame: CGSize(width: 100, height: 100)), assetID: id)
+        await session.flushEdits()
+        let manual = try XCTUnwrap(session.activeDraft?.crop(for: id))
+        let snapshot = try XCTUnwrap(session.activeDraft?.renderComposition)
+        await gate.release(CropSubject.vision(face))
+        await session.finishAnalysis()
+        await session.flushEdits()
+        XCTAssertEqual(session.activeDraft?.crop(for: id), manual)
+        XCTAssertEqual(snapshot.cells.first(where: { $0.asset.id == id })?.crop, manual)
+        session.closeDraft()
+        let reopened = try await store.loadAll().first
+        XCTAssertEqual(reopened?.crop(for: id), manual)
+        session.open(try XCTUnwrap(reopened))
+        await session.finishAnalysis()
+        XCTAssertEqual(session.activeDraft?.crop(for: id), manual)
+        session.closeDraft()
+    }
+
+    func testReplacementAndClosureInvalidateBlockedResults() async throws {
+        for closing in [false, true] {
+            let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+            defer { try? FileManager.default.removeItem(at: root) }
+            let store = DraftStore(root: root), gate = CropGate()
+            let draft = try await storedDraft(store)
+            let session = DraftSession(store: store, analyzer: gate)
+            session.open(draft)
+            await gate.waitForRequest()
+            let blockedRequest = session.analysisTask
+            if closing {
+                session.closeDraft()
+                session.open(draft)
+                await session.finishAnalysis()
+                await session.flushEdits()
+            } else {
+                await session.replace([.file(store.originalURL(draft.assets[1], draftID: draft.id))], assetID: draft.assets[0].id, draftID: draft.id)
+            }
+            let before = session.activeDraft
+            await gate.release(CropSubject.vision(face))
+            await blockedRequest?.value
+            await session.finishAnalysis()
+            await session.flushEdits()
+            if closing {
+                XCTAssertEqual(session.activeDraft, before)
+                let saved = try await store.loadAll().first
+                XCTAssertEqual(saved?.crops, before?.crops)
+            } else {
+                let replacement = try XCTUnwrap(before?.assets.first)
+                XCTAssertNotEqual(replacement.id, draft.assets[0].id)
+                XCTAssertEqual(session.activeDraft?.crop(for: replacement.id).x, 0.5)
+            }
+            session.closeDraft()
+        }
+    }
+
+    func testSmartDefaultRemapsAfterSwapAndResetPreservesItAcrossReopen() async throws {
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = DraftStore(root: root), gate = CropGate()
+        let draft = try await storedDraft(store)
+        let session = DraftSession(store: store, analyzer: gate)
+        session.open(draft)
+        await gate.waitForRequest()
+        let first = draft.assets[0].id, second = draft.assets[1].id
+        session.swap(first, second)
+        await session.chooseLayout(ratio: .story, draftID: draft.id)
+        await gate.release(CropSubject.vision(face))
+        await session.finishAnalysis()
+        let automatic = try XCTUnwrap(session.activeDraft?.crop(for: first))
+        XCTAssertFalse(automatic.manual)
+        XCTAssertFalse(automatic.analysisPending)
+        XCTAssertEqual(automatic.zoom, 1)
+        let current = try XCTUnwrap(session.activeDraft)
+        let cell = try XCTUnwrap(current.renderComposition?.cells.first { $0.asset.id == first })
+        let frame = current.resolvedStyle.rect(cell.frame, in: CGSize(width: 1000, height: 1000 / current.ratio.aspect)).size
+        let visible = try XCTUnwrap(automatic.visibleRect(source: CGSize(width: 400, height: 300), frame: frame))
+        XCTAssertLessThanOrEqual(visible.minX / 400, 0.70 + 1e-9)
+        XCTAssertGreaterThanOrEqual(visible.maxX / 400, 0.90 - 1e-9)
+        session.setCrop(PhotoCrop(x: 0.3, y: 0.7, zoom: 2), assetID: first)
+        session.resetCrop(assetID: first)
+        XCTAssertEqual(session.activeDraft?.crop(for: first), automatic)
+        await session.flushEdits()
+        session.closeDraft()
+        let saved = try await store.loadAll().first
+        XCTAssertEqual(saved?.crop(for: first), automatic)
+        session.open(try XCTUnwrap(saved))
+        await session.finishAnalysis()
+        XCTAssertEqual(session.activeDraft?.crop(for: first), automatic)
+        session.closeDraft()
+    }
+
+    func testFailureAndEmptyEvidenceKeepCenteredEditableExportInput() async throws {
+        for fails in [false, true] {
+            let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+            defer { try? FileManager.default.removeItem(at: root) }
+            let store = DraftStore(root: root)
+            let draft = try await storedDraft(store)
+            let session = DraftSession(store: store, analyzer: EmptyCropAnalyzer(fails: fails))
+            session.open(draft)
+            await session.finishAnalysis()
+            for asset in draft.assets {
+                let crop = try XCTUnwrap(session.activeDraft?.crop(for: asset.id))
+                XCTAssertEqual(crop.x, 0.5); XCTAssertEqual(crop.y, 0.5)
+                XCTAssertFalse(crop.analysisPending)
+            }
+            XCTAssertNil(session.errorMessage)
+            XCTAssertEqual(session.activeDraft?.renderComposition?.cells.count, 3)
+            session.setCrop(PhotoCrop(zoom: 2), assetID: draft.assets[0].id)
+            await session.flushEdits()
+            XCTAssertEqual(session.activeDraft?.crop(for: draft.assets[0].id).zoom, 2)
+            XCTAssertTrue(session.activeDraft?.crop(for: draft.assets[0].id).manual == true)
+            session.closeDraft()
+        }
+    }
+
+    func testLegacyExplicitCropIsIneligibleAndNewMissingCropIsEligible() throws {
+        let old = try JSONDecoder().decode(PhotoCrop.self, from: Data(#"{"x":0.7,"y":0.6,"zoom":2,"manual":false}"#.utf8))
+        XCTAssertFalse(old.analysisPending)
+        XCTAssertEqual(old.x, 0.7)
+        XCTAssertTrue(PhotoCrop().analysisPending)
+    }
+}
+
+private struct EmptyCropAnalyzer: CropAnalyzing {
+    let fails: Bool
+    func subject(at url: URL) async throws -> CropSubject? {
+        if fails { throw ImportFailure.invalidImage }
+        return nil
     }
 }
