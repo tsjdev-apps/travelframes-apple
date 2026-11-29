@@ -23,7 +23,7 @@ enum ImportFailure: String, Codable, Error, Sendable {
 struct ImportItem: Identifiable, Codable, Hashable, Sendable {
     let id: UUID
     var displayName: String
-    let source: ImportSource
+    var source: ImportSource
     var asset: PhotoAsset?
     var failure: ImportFailure?
 }
@@ -164,6 +164,7 @@ actor DraftStore {
         if let retryID {
             guard inputs.count == 1, let index = draft.items.firstIndex(where: { $0.id == retryID && $0.asset == nil }) else { throw ImportFailure.storage }
             draft.items[index].displayName = inputs[0].0
+            draft.items[index].source = inputs[0].1
             draft.items[index].failure = nil
         } else {
             guard inputs.count <= draft.remainingCapacity else { throw ImportFailure.storage }

@@ -6,7 +6,10 @@ struct EditorView: View {
     private var current: CollageDraft { session.activeDraft ?? draft }
     @State private var exportController = makeExportController()
     @State private var showingExport = false
-    @State private var picker: ImportSource?
+    @State private var showingAbout = false
+    @AccessibilityFocusState private var aboutFocused: Bool
+    @AccessibilityFocusState private var exportFocused: Bool
+    @State private var showingPicker = false
     @State private var selectedID: UUID?
     @State private var swapSource: UUID?
     @State private var replacementID: UUID?
@@ -16,8 +19,15 @@ struct EditorView: View {
     @State private var pendingSelections: [ImportSelection] = []
     @State private var pendingRetryID: UUID?
     @State private var inspecting: ImportItem?
+    private enum InspectionFocus: Hashable { case selected, item(UUID) }
+    @State private var inspectionOrigin: InspectionFocus?
+    @AccessibilityFocusState private var inspectionFocus: InspectionFocus?
     @AccessibilityFocusState private var resultFocused: Bool
     @State private var inspectorExpanded = true
+    @State private var hexInput = ""
+    @State private var invalidHex = false
+    @FocusState private var hexFocused: Bool
+    @State private var colorSaveTask: Task<Void, Never>?
     @Environment(\.dynamicTypeSize) private var textSize
 
     init(session: DraftSession, draft: CollageDraft, inspectorExpanded: Bool = true, selectedID: UUID? = nil, swapSource: UUID? = nil) {
@@ -57,7 +67,12 @@ struct EditorView: View {
                         Label("Save to Photos", systemImage: "square.and.arrow.down")
                     }
                     .accessibilityIdentifier("saveToPhotos")
+                    .accessibilityFocused($exportFocused)
                     .disabled(current.renderComposition == nil || session.isImporting || exportController.state.busy)
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { showingAbout = true } label: { Label("About TravelFrames", systemImage: "info.circle") }
+                        .accessibilityIdentifier("aboutTravelFrames").accessibilityFocused($aboutFocused)
                 }
                 if wide {
                     ToolbarItem(placement: .topBarTrailing) {
@@ -74,17 +89,18 @@ struct EditorView: View {
         .background(Color("Workspace"))
         .navigationTitle("New Collage")
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(isPresented: $showingExport) {
+        .sheet(isPresented: $showingAbout, onDismiss: { aboutFocused = true }) { AboutView() }
+        .sheet(isPresented: $showingExport, onDismiss: { exportFocused = true }) {
             ExportPanel(controller: exportController, draft: current, store: session.store)
         }
-        .sheet(item: $picker, onDismiss: pickerDismissed) { source in
+        .sheet(isPresented: $showingPicker, onDismiss: pickerDismissed) {
             Group {
                 #if DEBUG
                 if ProcessInfo.processInfo.arguments.contains("--ui-testing-import") {
-                    DeterministicPicker(source: source, retrying: retryID != nil || replacementID != nil, fixtureIndex: current.assets.count, finished: picked)
-                } else { nativePicker(source) }
+                    DeterministicPicker(retrying: retryID != nil || replacementID != nil, fixtureIndex: current.assets.count, finished: picked)
+                } else { nativePicker }
                 #else
-                nativePicker(source)
+                nativePicker
                 #endif
             }
         }
@@ -94,8 +110,8 @@ struct EditorView: View {
         }
         .onChange(of: session.selectedTool) { _, _ in session.persistEdits() }
         .onChange(of: scenePhase) { _, phase in if phase != .active { session.persistEdits() } }
-        .onDisappear { session.persistEdits() }
-        .sheet(item: $inspecting) { item in
+        .onDisappear { colorSaveTask?.cancel(); session.persistEdits() }
+        .sheet(item: $inspecting, onDismiss: { inspectionFocus = inspectionOrigin }) { item in
             NavigationStack {
                 if let asset = item.asset {
                     OriginalPhoto(url: session.store.originalURL(asset, draftID: draft.id))
@@ -106,10 +122,8 @@ struct EditorView: View {
         }
     }
 
-    @ViewBuilder private func nativePicker(_ source: ImportSource) -> some View {
-        if source == .photos {
-            PhotoPicker(limit: retryID == nil && replacementID == nil ? current.remainingCapacity : 1, finished: picked)
-        } else { FilesPicker(finished: picked) }
+    private var nativePicker: some View {
+        PhotoPicker(limit: retryID == nil && replacementID == nil ? current.remainingCapacity : 1, finished: picked)
     }
 
     private var canvas: some View {
@@ -163,33 +177,52 @@ struct EditorView: View {
     }
 
     private var toolChooser: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top) { toolButtons }
-            VStack(alignment: .leading) { toolButtons }
+        Group {
+            if textSize.isAccessibilitySize {
+                toolPicker.pickerStyle(.menu)
+            } else {
+                toolPicker.pickerStyle(.segmented)
+            }
         }
+    }
+
+    private var toolPicker: some View {
+        Picker("Editing tools", selection: $session.selectedTool) {
+            ForEach(EditorTool.allCases) { tool in
+                Text(tool.title).tag(tool)
+            }
+        }
+        .accessibilityIdentifier("editorTools")
+        .accessibilityValue(Text(session.selectedTool.title))
     }
 
     private var toolPanel: some View {
         VStack(alignment: .leading, spacing: 0) {
             if !textSize.isAccessibilitySize { toolChooser.padding() }
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    if textSize.isAccessibilitySize { toolChooser }
-                    Group {
-                        switch session.selectedTool {
-                        case .layout: layoutControls
-                        case .photos: photoControls
-                        case .style: styleControls
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        if textSize.isAccessibilitySize { toolChooser }
+                        Group {
+                            switch session.selectedTool {
+                            case .layout: SurfaceCard { layoutControls }
+                            case .photos: SurfaceCard { photoControls }
+                            case .style: SurfaceCard { styleControls }
+                            }
                         }
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
                     }
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .padding()
+                    .contentShape(Rectangle())
+                    .id("toolPanelTop")
                 }
-                .padding()
+                .onChange(of: session.selectedTool) { _, _ in proxy.scrollTo("toolPanelTop", anchor: .top) }
+                .contentShape(Rectangle())
+                .accessibilityIdentifier("toolPanel")
             }
-            .accessibilityIdentifier("toolPanel")
         }
-        .background(Color("ToolSurface"))
+        .background(Color("Workspace"))
         .accessibilitySortPriority(1)
     }
 
@@ -204,8 +237,9 @@ struct EditorView: View {
             .accessibilityIdentifier("canvasRatio")
             if current.assets.count < 2 {
                 Text("Add at least two photos for layout suggestions.")
-                Button { session.selectedTool = .photos } label: { Label("Add photos", systemImage: "photo.badge.plus") }
+                Button { retryID = nil; replacementID = nil; session.selectedTool = .photos; showingPicker = true } label: { Label("Add photos", systemImage: "photo.badge.plus") }
                     .accessibilityIdentifier("layoutImport")
+                    .disabled(session.isImporting || current.remainingCapacity == 0)
             } else {
                 ScrollView(.horizontal) {
                     HStack(alignment: .top, spacing: 12) {
@@ -249,7 +283,7 @@ struct EditorView: View {
         replacementID = nil
         pendingRetryID = retryID
         retryID = nil
-        picker = nil
+        showingPicker = false
     }
 
     private func pickerDismissed() {
@@ -258,6 +292,7 @@ struct EditorView: View {
         pendingReplacementID = nil
         replacementID = nil
         let target = pendingRetryID
+        retryID = nil
         pendingSelections = []
         pendingRetryID = nil
         Task {
@@ -285,7 +320,8 @@ struct EditorView: View {
         let crop = current.crop(for: asset.id)
         return VStack(alignment: .leading, spacing: 12) {
             Text("Selected photo").font(.headline)
-            Button("Open photo") { inspecting = current.items.first { $0.id == asset.id } }
+            Button("Open photo") { inspectionOrigin = .selected; inspecting = current.items.first { $0.id == asset.id } }
+                .accessibilityFocused($inspectionFocus, equals: .selected)
                 .accessibilityIdentifier("openSelectedPhoto")
             Button("Reset Crop") { session.resetCrop(assetID: asset.id) }
                 .accessibilityIdentifier("resetCrop")
@@ -321,8 +357,8 @@ struct EditorView: View {
                         .accessibilityIdentifier("swapTarget.\(index)")
                 }
             }
-            Button("Replace from Photos") { replacementID = asset.id; picker = .photos }
-            Button("Replace from Files") { replacementID = asset.id; picker = .files }
+            Button("Replace Photo") { replacementID = asset.id; showingPicker = true }
+                .accessibilityIdentifier("replacePhoto")
         }.disabled(session.isImporting)
     }
 
@@ -335,12 +371,18 @@ struct EditorView: View {
 
     private func styleSlider(_ title: String, key: WritableKeyPath<CollageStyle, Double>, range: ClosedRange<Double>) -> some View {
         VStack(alignment: .leading) {
-            Text(LocalizedStringKey(title))
+            HStack(alignment: .firstTextBaseline) {
+                Text(LocalizedStringKey(title)).foregroundStyle(.primary)
+                Spacer(minLength: 8)
+                Text(current.resolvedStyle[keyPath: key] / 1000, format: .percent.precision(.fractionLength(1)))
+                    .monospacedDigit().foregroundStyle(.secondary)
+                    .accessibilityIdentifier("styleValue.\(title)")
+            }
             Slider(value: Binding(get: { current.resolvedStyle[keyPath: key] }, set: { value in
                 session.edit({ draft in var style = draft.resolvedStyle; style[keyPath: key] = value; draft.style = style }, completed: false)
             }), in: range, step: 1, onEditingChanged: { editing in if !editing { session.persistEdits() } }) {
                 Text(LocalizedStringKey(title))
-            }.accessibilityValue(Text(key == \.radius ? effectiveRadius : current.resolvedStyle[keyPath: key], format: .number.precision(.fractionLength(0))))
+            }.accessibilityValue(Text(current.resolvedStyle[keyPath: key] / 1000, format: .percent.precision(.fractionLength(1))))
                 .accessibilityIdentifier(title)
         }
     }
@@ -353,43 +395,114 @@ struct EditorView: View {
     }
 
     private var styleControls: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            styleSlider("Photo Spacing", key: \.spacing, range: 0...40)
-            styleSlider("Outer Margin", key: \.margin, range: 0...80)
+        VStack(alignment: .leading, spacing: 16) {
+            styleSlider("Photo Spacing", key: \.spacing, range: CollageStyle.insetRange)
+            styleSlider("Outer Margin", key: \.margin, range: CollageStyle.insetRange)
             styleSlider("Corner Radius", key: \.radius, range: 0...100)
-            Text("Effective corner radius: \(Int(effectiveRadius))")
-            Picker("Canvas background", selection: Binding(get: { current.resolvedStyle.background }, set: { value in
-                session.edit { draft in var style = draft.resolvedStyle; style.background = value; draft.style = style }
-            })) {
-                ForEach(CanvasBackground.allCases, id: \.self) { color in Text(LocalizedStringKey(color.title)).tag(color) }
-            }.accessibilityIdentifier("canvasBackground")
-            Text("Style units are thousandths of the canvas width.")
+            if effectiveRadius < current.resolvedStyle.radius {
+                Text("Visible corner radius: \(effectiveRadius / 1000, format: .percent.precision(.fractionLength(1)))")
+            }
+            Text("Values are percentages of the canvas width.").font(.caption)
+            Divider()
+            ColorPicker("Canvas background", selection: backgroundColor, supportsOpacity: false)
+                .foregroundStyle(.primary)
+                .accessibilityIdentifier("canvasColorPicker")
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("HEX").font(.subheadline)
+                TextField("#RRGGBB", text: $hexInput)
+                    .font(.system(.subheadline, design: .monospaced))
+                    .textFieldStyle(.roundedBorder)
+                    .textInputAutocapitalization(.characters)
+                    .autocorrectionDisabled()
+                    .keyboardType(.asciiCapable)
+                    .submitLabel(.done)
+                    .focused($hexFocused)
+                    .accessibilityLabel("HEX color")
+                    .accessibilityIdentifier("canvasHex")
+                    .onSubmit { applyHex() }
+                    .onChange(of: hexInput) { _, _ in invalidHex = false }
+                Button("Apply") { applyHex() }
+                    .accessibilityIdentifier("applyCanvasHex")
+            }
+            if invalidHex {
+                Text("Enter six hexadecimal digits, for example #2F6BFF.")
+                    .font(.caption).foregroundStyle(.red)
+                    .accessibilityIdentifier("canvasHexError")
+            }
+            Menu {
+                ForEach(CanvasBackground.allCases, id: \.self) { value in
+                    Button { setBackground(value) } label: {
+                        if current.resolvedStyle.background == value {
+                            Label(LocalizedStringKey(value.title), systemImage: "checkmark")
+                        } else { Text(LocalizedStringKey(value.title)) }
+                    }
+                }
+            } label: {
+                LabeledContent("Color presets") { Text(LocalizedStringKey(current.resolvedStyle.background.title)) }
+            }
+            .accessibilityIdentifier("canvasBackground")
             if session.hasUnsavedEdits { Button("Save changes") { session.persistEdits() } }
         }
+        .onAppear { hexInput = current.resolvedStyle.background.hex }
+        .onChange(of: current.resolvedStyle.background) { _, value in
+            if !hexFocused { hexInput = value.hex; invalidHex = false }
+        }
+    }
+
+    private var backgroundColor: Binding<Color> {
+        Binding(get: {
+            let rgb = current.resolvedStyle.background.rgb
+            return Color(.sRGB, red: rgb.0, green: rgb.1, blue: rgb.2, opacity: 1)
+        }, set: { color in
+            guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+                  let rgb = UIColor(color).cgColor.converted(to: space, intent: .relativeColorimetric, options: nil)?.components,
+                  rgb.count >= 3 else { return }
+            let value = CanvasBackground(red: rgb[0], green: rgb[1], blue: rgb[2])
+            if value.hex != current.resolvedStyle.background.hex { setBackground(value, debounce: true) }
+        })
+    }
+
+    private func setBackground(_ value: CanvasBackground, debounce: Bool = false) {
+        colorSaveTask?.cancel()
+        session.edit({ draft in var style = draft.resolvedStyle; style.background = value; draft.style = style }, completed: !debounce)
+        hexInput = value.hex
+        invalidHex = false
+        if debounce {
+            colorSaveTask = Task {
+                do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
+                session.persistEdits()
+            }
+        }
+    }
+
+    private func applyHex() {
+        guard let value = CanvasBackground(hex: hexInput) else { invalidHex = true; return }
+        if value.hex != current.resolvedStyle.background.hex { setBackground(value) }
+        hexInput = current.resolvedStyle.background.hex
+        invalidHex = false
+        hexFocused = false
     }
 
     private var photoControls: some View {
         VStack(alignment: .leading, spacing: 12) {
+            Text("\(current.remainingCapacity) photo slots remaining")
+            Button { retryID = nil; showingPicker = true } label: { Label("Add Photos", systemImage: "photo.on.rectangle") }
+                .accessibilityIdentifier("fromPhotos")
+                .disabled(session.isImporting || current.remainingCapacity == 0)
+            ProgressView("Importing photos…").opacity(session.isImporting ? 1 : 0)
+                .accessibilityHidden(!session.isImporting)
+            Text("\(current.assets.count) photos added")
+                .accessibilityFocused($resultFocused)
+                .accessibilityIdentifier("importResult")
+            if !current.items.isEmpty {
+                Text("\(current.items.filter { $0.failure != nil }.count) photos need attention")
+            }
             if let selectedID, let asset = current.assets.first(where: { $0.id == selectedID }) {
                 cropControls(asset)
             }
             if session.hasUnsavedEdits {
                 Text("Crop, assignments and style changes are unsaved. Try saving again.")
                 Button("Save changes") { session.persistEdits() }
-            }
-            Text("\(current.remainingCapacity) photo slots remaining")
-            Button { retryID = nil; picker = .photos } label: { Label("From Photos", systemImage: "photo.on.rectangle") }
-                .accessibilityIdentifier("fromPhotos")
-                .disabled(session.isImporting || current.remainingCapacity == 0)
-            Button { retryID = nil; picker = .files } label: { Label("From Files", systemImage: "folder") }
-                .accessibilityIdentifier("fromFiles")
-                .disabled(session.isImporting || current.remainingCapacity == 0)
-            if session.isImporting { ProgressView("Importing photos…") }
-            Text("\(current.assets.count) photos added")
-                .accessibilityFocused($resultFocused)
-                .accessibilityIdentifier("importResult")
-            if !current.items.isEmpty {
-                Text("\(current.items.filter { $0.failure != nil }.count) photos need attention")
             }
             ForEach(current.items) { item in
                 VStack(alignment: .leading, spacing: 8) {
@@ -398,11 +511,12 @@ struct EditorView: View {
                             .accessibilityLabel(Text(verbatim: item.displayName))
                     } icon: { Image(systemName: item.asset != nil ? "checkmark.circle" : "exclamationmark.triangle") }
                     if item.asset != nil {
-                        Button { inspecting = item } label: { Text("Open photo") }
+                        Button { inspectionOrigin = .item(item.id); inspecting = item } label: { Text("Open photo") }
+                            .accessibilityFocused($inspectionFocus, equals: .item(item.id))
                     }
                     if let failure = item.failure {
                         Text(failure.message)
-                        Button("Select again to retry") { retryID = item.id; picker = item.source }
+                        Button("Select again to retry") { retryID = item.id; showingPicker = true }
                             .accessibilityIdentifier("retry.\(item.id)")
                             .disabled(session.isImporting)
                     } else if item.asset == nil { Text("Waiting for import…") }
@@ -417,28 +531,7 @@ struct EditorView: View {
         .buttonStyle(.bordered)
     }
 
-    private var toolButtons: some View {
-        ForEach(EditorTool.allCases) { tool in
-            Button {
-                session.selectedTool = tool
-            } label: {
-                VStack(spacing: 6) {
-                    Image(systemName: tool.symbol).accessibilityHidden(true)
-                    Text(tool.title)
-                    if session.selectedTool == tool {
-                        Image(systemName: "checkmark").accessibilityHidden(true)
-                    }
-                }
-                .frame(minWidth: 64, minHeight: 60)
-                .padding(4)
-            }
-            .buttonStyle(.bordered)
-            .tint(session.selectedTool == tool ? Color("AccentColor") : .secondary)
-            .accessibilityLabel(Text(tool.title))
-            .accessibilityAddTraits(session.selectedTool == tool ? .isSelected : [])
-            .accessibilityIdentifier("tool.\(tool.rawValue)")
-        }
-    }
+
 }
 
 private extension EditorTool {
@@ -475,7 +568,7 @@ private let previewDraft = CollageDraft(id: UUID(uuidString: "00000000-0000-0000
 private extension ImportFailure {
     var message: LocalizedStringKey {
         switch self {
-        case .unavailable: "The source is unavailable. Reconnect the drive or make the photo available, then select it again."
+        case .unavailable: "The photo is unavailable offline. Make it available in Photos, then select it again."
         case .invalidImage: "This image is empty, damaged or unsupported. Choose a JPEG, HEIC or PNG."
         case .storage: "The photo could not be saved. Check available storage and try again."
         case .interrupted: "Import was interrupted. Select the photo again to retry."
@@ -492,8 +585,21 @@ struct AssetThumbnail: View {
             else { Image(systemName: "photo").accessibilityLabel("Preview unavailable") }
         }
         .task(id: url) {
+            image = nil
+            #if DEBUG
+            let draftID = url.deletingLastPathComponent().deletingLastPathComponent().lastPathComponent
+            if ProcessInfo.processInfo.arguments.contains("--ui-testing-delay-thumbnail=\(draftID)") {
+                await ThumbnailTestGate.shared.wait()
+            }
+            #endif
             let data = await Task.detached(priority: .utility) { try? Data(contentsOf: url) }.value
+            guard !Task.isCancelled else { return }
             image = data.flatMap(UIImage.init(data:))
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("--ui-testing-delay-thumbnail=\(draftID)") {
+                ThumbnailTestGate.shared.loaded = image != nil
+            }
+            #endif
         }
     }
 }
@@ -551,7 +657,7 @@ private struct OriginalPhoto: View {
 #endif
 
 /// One drawing path for suggestions and canvas. Upright previews are clipped once.
-private struct CollagePreview: View {
+struct CollagePreview: View {
     let composition: LayoutSuggestion
     let draft: CollageDraft
     let store: DraftStore
@@ -637,6 +743,12 @@ private struct LayoutPhoto: View {
         let url = store.thumbnailURL(asset.id, draftID: draftID)
         let key = "\(url.path)-\(maxPixels)" as NSString
         if let image = cache.object(forKey: key) { return image }
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("--ui-testing-delay-thumbnail=\(draftID.uuidString)") {
+            await ThumbnailTestGate.shared.wait()
+            guard !Task.isCancelled else { return nil }
+        }
+        #endif
         guard let data = await store.previewData(asset, draftID: draftID, maxPixels: maxPixels), let image = UIImage(data: data) else { return nil }
         cache.setObject(image, forKey: key, cost: Int(image.size.width * image.size.height * 4))
         return image
@@ -772,37 +884,56 @@ struct ExportPanel: View {
     @State private var format: ExportFormat = .jpeg
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @State private var contentHeight: CGFloat = 0
+    @State private var headerHeight: CGFloat = 0
     var body: some View {
-        NavigationStack {
-            Form {
-                if controller.state.busy {
-                    ProgressView(stage).accessibilityIdentifier("exportProgress")
-                } else if controller.state == .saved {
-                    Label("Collage saved to Photos.", systemImage: "checkmark.circle")
-                        .accessibilityIdentifier("exportSaved")
-                } else if case .failed(let failure) = controller.state {
-                    Text(failure.message).accessibilityIdentifier("exportFailure")
-                    if failure == .denied, let url = URL(string: UIApplication.openSettingsURLString) {
-                        Button("Open Settings") { openURL(url) }
-                    }
-                    Button("Try Again") { save() }.accessibilityIdentifier("exportRetry")
-                } else {
+        VStack(spacing: 0) {
+            HStack {
+                Text("Save to Photos").font(.headline)
+                Spacer(minLength: 8)
+                Button(controller.state == .ready ? "Cancel" : "Close") { dismiss() }
+                    .buttonStyle(.glass).disabled(controller.state.busy)
+            }
+            .padding(16)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
                     Picker("Image format", selection: $format) {
                         ForEach(ExportFormat.allCases, id: \.self) { value in Text(verbatim: value.title).tag(value) }
                     }.pickerStyle(.segmented).accessibilityIdentifier("exportFormat")
-                    Text(dimensions)
-                    Button("Save to Photos") { save() }.accessibilityIdentifier("exportConfirm")
+                        .disabled(controller.state.busy || controller.state == .saved)
+                    Text(dimensions).font(.subheadline).foregroundStyle(.secondary)
+                    Group {
+                        if controller.state.busy {
+                            ProgressView(stage).accessibilityIdentifier("exportProgress")
+                        } else if controller.state == .saved {
+                            Label("Collage saved to Photos.", systemImage: "checkmark.circle").accessibilityIdentifier("exportSaved")
+                        } else if case .failed(let failure) = controller.state {
+                            Text(failure.message).accessibilityIdentifier("exportFailure")
+                        } else {
+                            Text("Save one finished image to your photo library.").foregroundStyle(.secondary)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+                    if case .failed(let failure) = controller.state, failure == .denied, let url = URL(string: UIApplication.openSettingsURLString) {
+                        Button("Open Settings") { openURL(url) }
+                    }
+                    if case .failed = controller.state {
+                        Button("Try Again") { save() }.accessibilityIdentifier("exportRetry").buttonStyle(.glassProminent)
+                    } else {
+                        Button("Save to Photos") { save() }.accessibilityIdentifier("exportConfirm")
+                            .buttonStyle(.glassProminent).disabled(controller.state.busy || controller.state == .saved)
+                    }
                 }
+                .padding(16).frame(maxWidth: .infinity, alignment: .leading)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
-            .navigationTitle("Save to Photos")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(controller.state == .ready ? "Cancel" : "Close") { dismiss() }
-                        .disabled(controller.state.busy)
-                }
-            }
+            .scrollBounceBehavior(.basedOnSize)
         }
+        .background(Color("ToolSurface"))
+        .frame(idealHeight: contentHeight > 0 ? contentHeight + headerHeight : nil)
+        .presentationSizing(.form.fitted(horizontal: false, vertical: true))
+        .presentationDetents([.height(max(260, contentHeight + headerHeight))])
         .interactiveDismissDisabled(controller.state.busy)
         .onAppear { format = controller.lastFormat }
     }

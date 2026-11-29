@@ -69,31 +69,28 @@ struct PhotoPicker: UIViewControllerRepresentable {
     }
 }
 
-struct FilesPicker: UIViewControllerRepresentable {
-    let finished: ([ImportSelection]) -> Void
-    func makeCoordinator() -> Coordinator { Coordinator(finished: finished) }
-    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
-        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.item], asCopy: false)
-        picker.allowsMultipleSelection = true
-        picker.delegate = context.coordinator
-        return picker
+#if DEBUG
+/// Holds one draft's preview until the UI test explicitly releases it.
+@MainActor @Observable final class ThumbnailTestGate {
+    static let shared = ThumbnailTestGate()
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+    private var released = false
+    var loaded = false
+    func wait() async {
+        guard !released else { return }
+        await withCheckedContinuation { waiters.append($0) }
     }
-    func updateUIViewController(_ controller: UIDocumentPickerViewController, context: Context) {}
-    final class Coordinator: NSObject, UIDocumentPickerDelegate {
-        let finished: ([ImportSelection]) -> Void
-        init(finished: @escaping ([ImportSelection]) -> Void) { self.finished = finished }
-        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-            // Files does not promise selection order; assign one stable order for this batch.
-            finished(urls.sorted { $0.absoluteString < $1.absoluteString }.map(ImportSelection.file))
-        }
-        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { finished([]) }
+    func release() {
+        released = true
+        let pending = waiters
+        waiters.removeAll()
+        for waiter in pending { waiter.resume() }
     }
 }
 
-#if DEBUG
 /// Explicit UI-test picker boundary. Results still use the production copy/manifest path.
 struct DeterministicPicker: View {
-    let source: ImportSource
+    private let source = ImportSource.photos
     let retrying: Bool
     var fixtureIndex = 0
     let finished: ([ImportSelection]) -> Void
@@ -104,7 +101,8 @@ struct DeterministicPicker: View {
                 let good = Self.image(index: fixtureIndex)
                 let success = ImportSelection(displayName: "IMG_0001.JPG", source: source) { ImportRepresentation(url: good, temporary: true) }
                 let failure = ImportSelection(displayName: "Langer deutscher Dateiname einer fehlgeschlagenen Reiseaufnahme.png", source: source) { throw ImportFailure.unavailable }
-                finished(retrying || source == .photos ? [success] : [success, failure])
+                let partial = ProcessInfo.processInfo.arguments.contains("--ui-testing-partial-import") && fixtureIndex == 1 && !retrying
+                finished(partial ? [success, failure] : [success])
             }.accessibilityIdentifier("testPicker.choose")
         }.buttonStyle(.bordered)
     }

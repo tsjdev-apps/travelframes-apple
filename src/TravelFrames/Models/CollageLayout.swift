@@ -184,20 +184,84 @@ struct PhotoCrop: Codable, Hashable, Sendable {
     }
 }
 
-enum CanvasBackground: String, Codable, CaseIterable, Sendable {
+enum CanvasBackground: Codable, CaseIterable, Hashable, Sendable {
     case ivory, white, charcoal, ocean
+    case custom(UInt32)
+
+    static let allCases: [Self] = [.ivory, .white, .charcoal, .ocean]
+
     var title: String {
-        switch self { case .ivory: "Ivory"; case .white: "White"; case .charcoal: "Charcoal"; case .ocean: "Ocean" }
+        switch self {
+        case .ivory: "Ivory"
+        case .white: "White"
+        case .charcoal: "Charcoal"
+        case .ocean: "Ocean"
+        case .custom: "Custom color"
+        }
     }
-    /// Fixed sRGB values, independent of appearance.
+
+    /// Fixed, opaque sRGB document content, independent of interface appearance.
     var rgb: (Double, Double, Double) {
-        switch self { case .ivory: (0.96, 0.94, 0.89); case .white: (1, 1, 1)
-        case .charcoal: (0.12, 0.13, 0.14); case .ocean: (0.12, 0.42, 0.55) }
+        switch self {
+        case .ivory: (0.96, 0.94, 0.89)
+        case .white: (1, 1, 1)
+        case .charcoal: (0.12, 0.13, 0.14)
+        case .ocean: (0.12, 0.42, 0.55)
+        case .custom(let value): (Double((value >> 16) & 255) / 255, Double((value >> 8) & 255) / 255, Double(value & 255) / 255)
+        }
+    }
+
+    var hex: String {
+        let (r, g, b) = rgb
+        return String(format: "#%02X%02X%02X", Int((r * 255).rounded()), Int((g * 255).rounded()), Int((b * 255).rounded()))
+    }
+
+    init?(hex: String) {
+        var digits = hex.trimmingCharacters(in: .whitespacesAndNewlines)
+        if digits.hasPrefix("#") { digits.removeFirst() }
+        guard digits.count == 6, digits.utf8.allSatisfy({ (48...57).contains($0) || (65...70).contains($0) || (97...102).contains($0) }),
+              let value = UInt32(digits, radix: 16) else { return nil }
+        self = .custom(value)
+    }
+
+    init(red: Double, green: Double, blue: Double) {
+        func byte(_ value: Double) -> UInt32 {
+            UInt32(((value.isFinite ? min(1, max(0, value)) : 0) * 255).rounded())
+        }
+        self = .custom(byte(red) << 16 | byte(green) << 8 | byte(blue))
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let value = try container.decode(String.self)
+        switch value {
+        case "ivory": self = .ivory
+        case "white": self = .white
+        case "charcoal": self = .charcoal
+        case "ocean": self = .ocean
+        default:
+            guard let color = Self(hex: value) else {
+                throw DecodingError.dataCorruptedError(in: container, debugDescription: "Invalid sRGB background color")
+            }
+            self = color
+        }
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.singleValueContainer()
+        switch self {
+        case .ivory: try container.encode("ivory")
+        case .white: try container.encode("white")
+        case .charcoal: try container.encode("charcoal")
+        case .ocean: try container.encode("ocean")
+        case .custom: try container.encode(hex)
+        }
     }
 }
 
 /// Units are 1/1000 canvas width. Bounds retain usable cells even in six.top story.
 struct CollageStyle: Codable, Hashable, Sendable {
+    static let insetRange = 0.0...80.0
     var spacing = 0.0
     var margin = 0.0
     var radius = 0.0
@@ -216,7 +280,7 @@ struct CollageStyle: Codable, Hashable, Sendable {
     }
     var sanitized: CollageStyle {
         func bound(_ value: Double, _ upper: Double) -> Double { value.isFinite ? min(upper, max(0, value)) : 0 }
-        return CollageStyle(spacing: bound(spacing, 40), margin: bound(margin, 80), radius: bound(radius, 100), background: background)
+        return CollageStyle(spacing: bound(spacing, Self.insetRange.upperBound), margin: bound(margin, Self.insetRange.upperBound), radius: bound(radius, 100), background: background)
     }
     func rect(_ frame: LayoutFrame, in size: CGSize) -> CGRect {
         let style = sanitized

@@ -1,18 +1,18 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Restores the suggested crop, or centers the photo while analysis is pending." : {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restores the suggested crop, or centers the photo while analysis is pending."
+    "#RRGGBB" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#RRGGBB"
           }
         },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stellt den vorgeschlagenen Ausschnitt wieder her oder zentriert das Foto, während die Analyse läuft."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#RRGGBB"
           }
         }
       }
@@ -153,6 +153,22 @@
         }
       }
     },
+    "About TravelFrames" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Über TravelFrames"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About TravelFrames"
+          }
+        }
+      }
+    },
     "Add at least two photos for layout suggestions." : {
       "localizations" : {
         "de" : {
@@ -185,6 +201,22 @@
         }
       }
     },
+    "Add Photos" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotos hinzufügen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Photos"
+          }
+        }
+      }
+    },
     "Allow adding photos in Settings to save this collage. Your draft is still editable." : {
       "localizations" : {
         "de" : {
@@ -213,6 +245,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "An original photo is unavailable. Replace the affected photo in Photos and try again."
+          }
+        }
+      }
+    },
+    "Apply" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anwenden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apply"
+          }
+        }
+      }
+    },
+    "Arrange your travel memories into a collage, offline. Save the finished image to Photos." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestalte offline eine Collage aus deinen Reiseerinnerungen. Sichere das fertige Bild in Fotos."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrange your travel memories into a collage, offline. Save the finished image to Photos."
           }
         }
       }
@@ -429,6 +493,38 @@
         }
       }
     },
+    "Color presets" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farbvorlagen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Color presets"
+          }
+        }
+      }
+    },
+    "Copy email address" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E-Mail-Adresse kopieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy email address"
+          }
+        }
+      }
+    },
     "Corner Radius" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -478,6 +574,23 @@
         }
       }
     },
+    "Custom color" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eigene Farbe"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom color"
+          }
+        }
+      }
+    },
     "Delete draft" : {
       "localizations" : {
         "de" : {
@@ -510,6 +623,22 @@
         }
       }
     },
+    "Done" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fertig"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        }
+      }
+    },
     "Draft storage is unavailable. Try again." : {
       "localizations" : {
         "de" : {
@@ -526,7 +655,24 @@
         }
       }
     },
+    "Editing tools" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Werkzeuge"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editing tools"
+          }
+        }
+      }
+    },
     "Effective corner radius: %lld" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -538,6 +684,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Effective corner radius: %lld"
+          }
+        }
+      }
+    },
+    "Email is unavailable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E-Mail ist nicht verfügbar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Email is unavailable"
           }
         }
       }
@@ -574,6 +736,22 @@
         }
       }
     },
+    "Enter six hexadecimal digits, for example #2F6BFF." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib sechs Hexadezimalstellen ein, zum Beispiel #2F6BFF."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter six hexadecimal digits, for example #2F6BFF."
+          }
+        }
+      }
+    },
     "Equal vertical strips" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -591,34 +769,34 @@
         }
       }
     },
-    "From Files" : {
+    "HEX" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aus Dateien"
+            "value" : "HEX"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "From Files"
+            "value" : "HEX"
           }
         }
       }
     },
-    "From Photos" : {
+    "HEX color" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aus Fotos"
+            "value" : "HEX-Farbe"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "From Photos"
+            "value" : "HEX color"
           }
         }
       }
@@ -800,6 +978,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Layout tools will appear here when templates are available."
+          }
+        }
+      }
+    },
+    "LinkedIn" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LinkedIn"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LinkedIn"
           }
         }
       }
@@ -1149,34 +1343,18 @@
         }
       }
     },
-    "Replace from Files" : {
+    "Replace Photo" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aus Dateien ersetzen"
+            "value" : "Foto ersetzen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Replace from Files"
-          }
-        }
-      }
-    },
-    "Replace from Photos" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aus Fotos ersetzen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Replace from Photos"
+            "value" : "Replace Photo"
           }
         }
       }
@@ -1213,6 +1391,22 @@
         }
       }
     },
+    "Restores the suggested crop, or centers the photo while analysis is pending." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stellt den vorgeschlagenen Ausschnitt wieder her oder zentriert das Foto, während die Analyse läuft."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restores the suggested crop, or centers the photo while analysis is pending."
+          }
+        }
+      }
+    },
     "Save changes" : {
       "localizations" : {
         "de" : {
@@ -1225,6 +1419,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Save changes"
+          }
+        }
+      }
+    },
+    "Save one finished image to your photo library." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sichere ein fertiges Bild in deiner Fotomediathek."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save one finished image to your photo library."
           }
         }
       }
@@ -1305,6 +1515,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Selected photo"
+          }
+        }
+      }
+    },
+    "Send email" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E-Mail senden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send email"
           }
         }
       }
@@ -1393,6 +1619,7 @@
       }
     },
     "Style units are thousandths of the canvas width." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1488,18 +1715,18 @@
         }
       }
     },
-    "The source is unavailable. Reconnect the drive or make the photo available, then select it again." : {
+    "The photo is unavailable offline. Make it available in Photos, then select it again." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Quelle ist nicht verfügbar. Verbinde das Laufwerk erneut oder stelle das Foto bereit und wähle es erneut aus."
+            "value" : "Das Foto ist offline nicht verfügbar. Mache es in Fotos verfügbar und wähle es erneut aus."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The source is unavailable. Reconnect the drive or make the photo available, then select it again."
+            "value" : "The photo is unavailable offline. Make it available in Photos, then select it again."
           }
         }
       }
@@ -1667,6 +1894,70 @@
         }
       }
     },
+    "Unknown" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unbekannt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown"
+          }
+        }
+      }
+    },
+    "Values are percentages of the canvas width." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Werte sind Prozentanteile der Leinwandbreite."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Values are percentages of the canvas width."
+          }
+        }
+      }
+    },
+    "Version %@ (%@)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %@ (%@)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %@ (%@)"
+          }
+        }
+      }
+    },
+    "Visible corner radius: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sichtbarer Eckenradius: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visible corner radius: %@"
+          }
+        }
+      }
+    },
     "Waiting for import…" : {
       "localizations" : {
         "de" : {
@@ -1679,6 +1970,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Waiting for import…"
+          }
+        }
+      }
+    },
+    "Website" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webseite"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Website"
           }
         }
       }
@@ -1696,6 +2003,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "White"
+          }
+        }
+      }
+    },
+    "X" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "X"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "X"
           }
         }
       }
