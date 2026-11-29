@@ -1,3 +1,10 @@
+# Current workflow
+
+Phase 6.5 supersedes the new Files/drive import procedures in the historical
+records below. Supported new inputs and rendered output are Photos only.
+Earlier mixed-origin evidence now establishes legacy draft compatibility.
+See the Phase 6.5 record at the end and the current Development/Branding notes.
+
 # Phase 3 verification — 2026-11-28
 
 Two to six imported photos now have two or three actual-photo layout suggestions
@@ -596,3 +603,278 @@ Use that working-tree build and the three-photo Story sample described above for
 the Phase 7 simulator handoff; physical installation requires developer signing.
 Issue #6's first three acceptance checkboxes were updated after verification.
 The issue remains open and its airplane-mode checkbox remains unchecked.
+
+# Phase 6.5 UI refinement — 2026-11-29
+
+The starting checkout was `a4a0736` (`Implement Phase 6 (#13)`), including crop
+provenance, analysis cancellation and manual ownership tests. Contributor guidance now also reflects Photos-only imports and legacy source compatibility. No merge, branch,
+staging, commit, push or PR was performed. The stable `Build and Test` workflow,
+shared scheme, Swift 6, minimum iOS/iPadOS 26 and main bundle identifier are retained.
+
+## Implementation and source review
+
+Overview now uses ID-keyed adaptive draft tiles with actual local photo/composition
+previews and reserved 4:3 bounds. New Collage occupies a separate footer outside the
+scrolling viewport; deletion remains secondary with native confirmation. Editor
+controls use opaque adaptive cards, retain the dominant canvas and existing
+collapsible inspector rule, and reserve progress/checkmark space. Add Photos precedes
+selection-dependent crop controls. Switching tools scrolls to the start of that tool; edits and ordinary appearance updates retain tool identity. A canceled/replaced thumbnail task cannot publish an obsolete image. UI card corners do not enter `CollageStyle` or the
+renderer. Production already followed system appearance; no theme preference was
+present to remove. Explicit Debug test flags and developer previews remain isolated.
+
+About is available from overview and editor, shows shared artwork, runtime marketing
+version/build and developer details, and keeps dismissal outside its scroll region.
+About/export measure intrinsic content plus fixed headers and use fitting forms with
+content-height detents; the system clamps tall content and scrolling remains available.
+The original-photo viewer retains its larger native presentation. Toolbar/inspection
+focus targets are restored after dismissal. Short decisions retain native alerts/dialogs.
+Contact text uses semantic label colors, independent of Link tint.
+
+The contact values came from [Image Sortr's ApplicationInformation.swift](https://github.com/tsjdev-apps/image-sortr-apple/blob/main/src/ImageSortrApp/ApplicationInformation.swift):
+website `https://www.tsjdev-apps.de`, LinkedIn
+`https://www.linkedin.com/in/thomassebastianjensen/`, X `https://x.com/tsjdevapps`,
+email `apps@tsjdev-apps.de`, developer Thomas Sebastian Jensen. All constants live in
+`Views/AboutView.swift`. The mail URL uses URLComponents with subject
+`TravelFrames Feedback`, no attachments, and system handling only after a tap.
+A rejected opener offers explicit copying while About stays open. Unit tests inject
+an accepting/rejecting opener; UI tests inject rejection without opening external sites.
+
+[Image Sortr's design notes](https://github.com/tsjdev-apps/image-sortr-apple/blob/main/docs/DESIGN.md),
+shared components and About supplied the native utility reference. TravelFrames retains
+its warm accent and original collage motif. [Branding](Branding.md) identifies editable
+SVG/Icon Composer sources and four native previews. Debug/Release compiled Info.plists
+select `LaunchScreen` and `AppIcon` for phone/tablet, contain no UIUserInterfaceStyle
+override and retain `de.tsjdev-apps.travelframes`. Native launch has no timer or second
+SwiftUI splash. Version 1.0/build 1 are explicit project settings for runtime metadata.
+
+## Photos-only input/output and compatibility
+
+Add from blank/Layout/Photos, replacement at six-photo capacity and retry now share
+one Photos-only presentation. The source-based picker factory and document picker
+were removed. Selection remains ordered, image-only and full-resolution; no broad
+Photos authorization is requested for picking. Cancellation makes no import command; dismissal clears retry/replacement intent so a later Layout add cannot reuse a canceled retry.
+Replacement stages successfully before replacing the old asset/crop. Retry retains
+its failed item ID/order and changes provenance to the new Photos attempt. A repeated
+callback cannot duplicate a completed asset. Serialized `files` values and app-owned
+originals remain supported; internal file copy helpers are not public import routes.
+
+The persisted mixed-origin test deletes provider sources before reopening/editing and
+saving through the production model/renderer and controlled Photos writer. The legacy
+failed-Files test reselects a Photos-tagged image under the original retry identity and
+checks truthful source/name plus unchanged successful assets. Existing replacement,
+cancellation, capacity, orphan recovery and crop-ownership tests remain. These establish
+app-owned offline compatibility, not physical drive behavior.
+
+The new Photos-only import → manual edit → source removal → reopen → save test covers
+both encodings and held writer confirmation with duplicate taps before/during writing.
+Existing renderer tests independently inspect JPEG/PNG dimensions, oriented pixels,
+manual framing, gaps, margins and rounded clips. Denial, restriction, write failure,
+recovery and cleanup still use the existing add-only Photos controller. No public file
+exporter or share destination was introduced; rendered output remains Photos only.
+
+## Environment and visual limits
+
+Xcode 27.2 (27B52), unsigned Debug/Release simulator builds, iOS/iPadOS 27.2.
+All commands set `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`; the
+machine-wide toolchain selection is unchanged. Simulator services and native icon
+rendering required execution outside the filesystem sandbox. All 113 catalog entries
+have English/German localizations; project plist, storyboard, vectors and JSON parse.
+
+Default/Light, Dark, Clear Light and Clear Dark icon previews were rendered by the
+Xcode-bundled Icon Composer tool with design generation 26 and inspected. The initial
+dark preview exposed recoloring of SVG `fill="none"`; closed even-odd vector paths now
+preserve the frame holes. The installed Default icon was also inspected on iPad mini Home Screen under both Light and Dark OS appearance (the system icon treatment remained Light). Captures are `build/Phase65HomeScreen.png` and `build/Phase65HomeScreenDark.png`. This does not establish the system-selected Dark or Clear icon treatments.
+
+Physical-device Photos first-use/denial, real library resource counts, unavailable
+cloud-only providers, mail-handler rejection, airplane-mode selection and legacy
+peripheral checks remain manual. VoiceOver focus, keyboard/trackpad, Increased Contrast,
+Reduce Transparency, narrow multitasking windows and all Home Screen clear treatments
+over wallpapers still need device review. No iOS 26 runtime was installed. Compiled
+launch-resource tests and normal simulator launches do not capture the OS's brief
+native launch transition; a fresh-install hardware review remains on the release list.
+No SwiftUI preview rendering or signed hardware deployment is claimed. Phase 7 release
+screens, TestFlight and store submission remain developer-controlled.
+
+## Before/after visual evidence
+
+The same six-photo selection and ready export state on the full-width mini:
+
+| Baseline export | Refined export |
+| --- | --- |
+| ![Baseline mini export](branding/mini-export-before.png) | ![Refined mini export](branding/mini-export-refined.png) |
+
+The short form no longer leaves a large blank page below the save action. The
+pair comes from `Phase65Before.xcresult` and
+`Tests-20261129-192926.xcresult`, the passing final tablet run. The phone uses
+explicit content-height detents too. These are simulator screenshots of generated
+local fixtures, not real library output or physical-device evidence. The baseline
+blank-draft attachment caught a navigation transition and is not used as visual proof.
+The three-/six-photo baseline and subsequent review attachments remain in result bundles.
+
+The passing iPhone pipeline run also captures the compact export and About with
+all four contact rows. Both dismissals and the save action remain reachable:
+
+| iPhone export | iPhone About |
+| --- | --- |
+| ![Compact export](branding/phone-export-refined.png) | ![About](branding/phone-about.png) |
+
+The held-thumbnail regression creates three known drafts, holds one draft's
+actual loader using a Debug-only continuation gate, observes neighboring tiles,
+then explicitly releases the image. It checks loaded confirmation, identical
+tile/action bounds and opening the intended draft ID. Preview artwork is hidden
+from accessibility so decoding cannot change the tile's identifying label.
+
+The old edge-drag helper could hit iPadOS window resizing. The final helper drags
+in the card's hittable inner padding, takes short steps and fully reveals controls.
+Tool switches return to their first control. The navigation test now derives its
+inspector expectation from actual window bounds, allowing narrow native windows.
+The isolated crop/swap/style/reopen flow passed in a 375 × 1158 point mini window.
+
+## Additional native settings checks
+
+`Phase65SystemText.xcresult` passed all three focused UI cases on iPhone 17e with
+actual simulator `content_size accessibility-medium`: German About/mail fallback,
+export denial/retry and writer failure/retry. The original `large` category was
+restored. Unlike app-only launch flags, this also exercises native modal fonts.
+Screenshots are retained in `build/Phase65SystemTextScreens/` and were inspected.
+The fixed About dismissal remains reachable while the last contact action can scroll.
+
+`Phase65ThemeFinal-dark.xcresult` and `Phase65ThemeFinal-light.xcresult` each passed
+one UI case on iPad mini. A local driver copied the generated xctestrun configuration,
+set `TRAVELFRAMES_THEME_DRIVER=1` only for that run, and waited for
+`TRAVELFRAMES_THEME_READY` after About was visible. It then used public
+`simctl ui <device> appearance dark/light`. The test observed the live color-scheme
+change before dismissing About, and verified identical draft ID, manual zoom,
+selected frame/tool, Ocean document background and reopening export. Both directions
+passed; the original system appearance was restored. Normal CI requires no driver
+or system-settings mutation and still exercises the edited-document About/export path.
+
+The focused `Phase65ImportVisibility.xcresult` reran all 40 unit tests plus both
+English/German import/retry/reopen/original-inspection UI cases after the final
+cancellation cleanup and visibility safeguards: 42 tests passed. The local phone
+script's full suite and the explicitly held-thumbnail phone check also passed.
+The generic unsigned Release build passed again after the final source changes.
+
+## Completed checks and reproducible commands
+
+All commands use `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` and
+unsigned simulator builds. The final CI-equivalent run includes all final source
+and test-helper changes; it supersedes preliminary and interrupted runs.
+
+| Check | Destination | Observed result |
+| --- | --- | --- |
+| Final shared-scheme CI-equivalent `xcodebuild test` | iPhone 17 / iOS 27.2 | 40 unit + 14 UI passed, zero failures |
+| `bash scripts/test.sh iPhone` | iPhone 17e / iOS 27.2 | 40 unit + 14 UI passed; Debug/Release IDs correct |
+| `bash scripts/test.sh iPad` | iPad mini (A20 Pro) / iPadOS 27.2 | 40 unit + 14 UI passed; Debug/Release IDs correct |
+| Final focused import/inspection run | iPhone 17 / iOS 27.2 | 40 unit + 2 English/German UI passed |
+| Explicitly held thumbnail check | iPhone 17e / iOS 27.2 | 1 UI passed |
+| Narrow-window crop/swap/style/reopen | mini, 375 × 1158 points | 1 UI passed |
+| Actual system accessibility-medium text | iPhone 17e | 3 UI passed; original category restored |
+| Live Light → Dark and Dark → Light with About open | iPad mini | 1 UI in each direction passed; original appearance restored |
+| Unsigned Release build | Generic iOS Simulator | Passed |
+| Project plist, SVG/storyboard/JSON, bilingual catalog, shell syntax, diff whitespace | Working tree | Passed |
+
+The full mini run includes portrait/landscape and the trailing-inspector collapse/
+restore path after rotation. The isolated narrow-window case is recorded separately.
+The final CI run also covers the later explicit Style menu and full-control visibility
+safeguards. These are simulator results, not a claim that hosted Actions ran.
+
+```sh
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+xcodebuild test -project src/TravelFrames.xcodeproj -scheme TravelFrames \
+  -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' \
+  -derivedDataPath build/Phase65CI -resultBundlePath build/Phase65Handoff.xcresult \
+  CODE_SIGNING_ALLOWED=NO
+bash scripts/test.sh iPhone
+bash scripts/test.sh iPad
+xcodebuild build -project src/TravelFrames.xcodeproj -scheme TravelFrames \
+  -configuration Release -destination 'generic/platform=iOS Simulator' \
+  -derivedDataPath build/Phase65Release CODE_SIGNING_ALLOWED=NO
+```
+
+Result bundles retained under ignored `build/`:
+
+- Final CI: `Phase65Handoff.xcresult` (54 passed).
+- Full phone: `Tests-20261129-190545.xcresult` (54 passed).
+- Full mini: `Tests-20261129-192926.xcresult` (54 passed).
+- Latest unit/import subset: `Phase65ImportVisibility.xcresult` (42 passed).
+- Held phone thumbnail: `Phase65PhoneThumbnail.xcresult` (1 passed).
+- Narrow mini: `Phase65MiniInsetScroll.xcresult` (1 passed).
+- Actual text size: `Phase65SystemText.xcresult` (3 passed).
+- Live appearance: `Phase65ThemeFinal-dark.xcresult` and
+  `Phase65ThemeFinal-light.xcresult` (1 passed each).
+
+Final logs are `/tmp/travelframes-phase65-handoff.log`,
+`/tmp/travelframes-phase65-iphone-final.log`,
+`/tmp/travelframes-phase65-ipad-verified.log`,
+`/tmp/travelframes-phase65-import-visibility.log`,
+`/tmp/travelframes-phase65-system-text.log`,
+`/tmp/travelframes-phase65-theme-final-{dark,light}.log` and
+`/tmp/travelframes-phase65-release-handoff.log`.
+Preliminary assertion/scroll failures and interrupted/concurrent runs are retained
+for diagnosis but are not acceptance evidence. The completed rows above supersede
+them. The remaining hardware/release checks stay unchecked in Development.md.
+No hosted workflow, signing, TestFlight or store action was initiated.
+
+Issue #14 was updated after verification: appearance preservation, About destinations/
+mail fallback, Photos-only import and legacy compatibility, single-save/render/recovery
+coverage, and current documentation are checked (5 of 7 criteria). The issue remains
+open. Launch/icon acceptance stays unchecked pending the fresh native launch transition
+and system-selected Dark/Clear Home Screen review. The broad adaptive/accessibility
+criterion stays unchecked pending physical VoiceOver and the remaining device checks.
+All edits remain in the working tree for developer review; nothing was staged or committed.
+
+
+## Editor controls and custom colors — 29 November 2026
+
+The follow-up replaces the circular Layout/Photos/Style buttons with a native
+segmented picker. Accessibility text sizes use a native menu. Style sliders show
+localized percentages of canvas width; photo spacing and outer margin share
+0–8% and 0.1% increments. The original four colors remain presets alongside an
+opaque native ColorPicker and validated six-digit HEX input. Legacy preset names
+and exact sRGB values remain compatible. Custom colors use canonical #RRGGBB
+strings in the existing background field.
+
+New unit coverage checks HEX validation and color coding, equal physical spacing
+and margins, maximum-spacing layout geometry, and custom-background persistence
+and pixels in both JPEG and PNG. The new UI scenario adjusts both inset sliders,
+enters a custom HEX color, and verifies the values after terminating and reopening
+the app. Existing English/German, accessibility, import, export, crop, appearance,
+and adaptive navigation scenarios use the native picker.
+
+Targeted checks passed: 43 unit tests in `StyleControlsUnit.xcresult` and three
+focused UI tests in `StyleControlsUI.xcresult`, including German accessibility
+text. Screenshot attachments were inspected for the native chooser, visible
+slider values, and custom background.
+
+The final shared-scheme CI-equivalent run passed all 58 tests (43 unit, 15 UI),
+with zero failures, zero skips and no runtime warnings reported by xcresulttool.
+Result: `build/StyleControlsVerified.xcresult`; log:
+`/tmp/travelframes-style-verified.log`. The unsigned generic Simulator Release
+build also passed (`/tmp/travelframes-style-release.log`).
+
+The initial complete runs were terminated by the interrupted chat turn and are
+not acceptance evidence. The first restarted mini run encountered a stuck
+SpringBoard animation and was stopped; the simulator was rebooted without
+erasing its content before rerunning the device script.
+
+`bash scripts/test.sh iPhone` also passed all 58 tests on iPhone 17e / iOS 27.2
+with zero failures or skips. Debug and Release app identifiers both remain
+`de.tsjdev-apps.travelframes`. Result: `build/Tests-20261129-203031.xcresult`;
+log: `/tmp/travelframes-style-iphone-verified.log`.
+
+`bash scripts/test.sh iPad` passed all 58 tests on iPad mini (A20 Pro) / iPadOS
+27.2 after the simulator restart, with zero failures, skips or reported runtime
+warnings. Both bundle-identifier checks passed. Result:
+`build/Tests-20261129-203321.xcresult`; log:
+`/tmp/travelframes-style-ipad-final.log`.
+
+All three complete final runs therefore passed the same 43 unit and 15 UI tests.
+These are local pipeline-equivalent simulator results; no hosted workflow was
+started. The changes remain unstaged in the working tree.
+
+The final mini screenshot was also inspected: the native segmented chooser,
+matching 4.0% inset values, the system color control and #2F6BFF HEX input are
+visible together. Exported attachments are retained under
+`build/StyleControlsScreenshots/` (custom-color screenshot:
+`B42AD739-FAAF-45D0-B96F-EBF2786EE901.png`).

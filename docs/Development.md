@@ -1,4 +1,4 @@
-# Development and Phase 6 handoff
+# Development and Phase 6.5 handoff
 
 TravelFrames requires Xcode 26+ with an installed iOS 26+ simulator runtime.
 The app uses Swift 6 and supports iPhone and iPad. Open
@@ -60,43 +60,55 @@ Components and rerun. Tests use local generated images and injected picker resul
 
 ## Current flow and architecture
 
-Overview → **New Collage / Neue Collage** → editor → **Photos / Fotos** →
-**From Photos / Aus Fotos** or **From Files / Aus Dateien**. Multiple successive
-selections share the same draft. Return with native Back and reopen a recent
-draft. Tap a collage frame to select it; **Open photo / Foto öffnen** in Photos
-opens its app-owned original. Remove an item
-in the Photos tool, or delete a draft from the overview after native destructive
-confirmation. Empty and one-photo drafts are supported.
+Overview → **New Collage / Neue Collage** → **Add Photos / Fotos hinzufügen**
+opens the image-only system Photos picker directly. The Photos tool adds more
+images; selecting a frame exposes crop, reset, swap, inspection and **Replace Photo /
+Foto ersetzen**. Replacement accepts one photo even at capacity and preserves the old
+asset/crop until success. Layout's empty prompt opens Photos directly too.
 
-`DraftSession` owns active draft identity, recent drafts, selected tool and import
-progress. Navigation uses stable draft IDs, so manifest updates do not change the
-navigation identity. Inspector expansion and picker/detail presentation belong
-to the views. The existing width/height/Dynamic Type presentation rule remains:
-an inspector requires 1000 points of width, 500 of height and standard text;
-otherwise a scrollable panel appears below the canvas. At standard text sizes,
-the tool selector stays above the scrolling controls; at accessibility sizes the
-whole panel scrolls to preserve room for expanded labels.
+`DraftSession` owns draft identity, selected tool and import progress. Views own
+inspector expansion and presentations. Navigation retains stable draft IDs through
+manifest updates. At width ≥1000, height ≥500 and standard text, tools use a trailing
+collapsible inspector. Otherwise the scrollable tools sit below the visible canvas.
+Accessibility sizes scroll the tool selector with the controls. Native Back stays available.
 
-`PhotoPicker` uses PHPicker's ordered image selection and current representation,
-without requesting broad Photos authorization. Its provider callback copies the
-full representation before the provider can revoke its temporary URL. The
-transfer copy is removed after processing. Cloud-only items must first become
-available through their system provider for offline import to succeed.
-`FilesPicker` permits document-provider locations, including attached storage,
-and assigns a deterministic URL order once per batch because Files does not
-promise selection order. `DraftStore` balances successful security-scope access
-and coordinates each source read while making the app-owned copy. Sources are
-never mutated or deleted.
+Recent draft tiles reserve a 4:3 preview region, use actual composition crops and
+stable draft IDs, and keep deletion secondary with confirmation. New Collage stays
+in a bottom safe-area action. Opaque semantic cards use 16-point padding and a
+22-point UI radius, independent of the persisted photo radius. Selection has an
+outline/checkmark and an accessible selected trait. The chooser reserves its checkmark
+space; import progress reserves a row. Production inherits live system appearance;
+obsolete stored theme preferences have no reader. Only explicit Debug test arguments
+and developer previews can force appearance. Document background colors remain sRGB content.
 
-Six item slots are available, including pending/failed items. Capacity appears
-before selection; Photos limits selection and an oversized Files batch is
-rejected with an explanation, leaving the draft unchanged. Remove a failed item
-to release its slot. Retry reopens the corresponding picker for one affected
-item, keeping its ID and position; successful items are never re-imported by a
-retry. Re-select the affected file after a drive disconnect. A deliberate new
-import gets a new ID even when filenames match. Cancellation returns an empty
-selection and does not write the draft. Closing the editor during processing
-allows the current batch to finish; completed items are durable independently.
+`PhotoPicker` uses PHPicker ordered image selection and current representation,
+without broad library authorization. Full-resolution representations are copied
+before provider URLs expire. Six slots include failed/pending items. Add selection
+is limited to remaining capacity; replacement and retry use one image. Cancellation
+makes no draft command. Unavailable cloud-only images offer re-selection in Photos.
+
+Every retry reopens Photos, including failed serialized `files` items. `DraftStore`
+updates the existing failed item's name and actual source while retaining its ID and
+position; successful items cannot be retried/duplicated. The legacy source enum,
+internal file copy helper, security-scope handling and decoder remain for old drafts
+and test fixtures. There is no production document picker, drop, share import,
+file exporter or share-sheet output. Completed old originals stay local and do not
+need their original drive. Missing originals become recoverable failed items.
+
+About is immediately available offline from overview and editor. Contact constants
+are centralized in `Views/AboutView.swift`, verified against Image Sortr's
+`ApplicationInformation.swift`: website `https://www.tsjdev-apps.de`, LinkedIn
+`https://www.linkedin.com/in/thomassebastianjensen/`, X `https://x.com/tsjdevapps`,
+and `apps@tsjdev-apps.de`. Mail uses URLComponents with subject `TravelFrames Feedback`;
+rejection offers explicit copying and keeps About open. No attachment or send operation
+is performed. Version/build come from the running bundle with localized fallbacks.
+
+About and export measure only intrinsic scroll content plus their fixed dismissal
+header. Native fitting form sizing caps the viewport and enables scrolling on short
+windows/large text. The Photos picker retains system sizing; original inspection
+uses a large native sheet. Short confirmation/recovery uses native dialogs/alerts.
+Export retains format, dimensions and one action, reserves ordinary status space and
+uses the existing single-save controller. Dismissal restores the invoking toolbar focus.
 
 ## Storage format and recovery
 
@@ -168,15 +180,16 @@ large-text partial result built from the production item model.
 
 Physical checks remain necessary:
 
-1. On an iPad mini, select a local portrait HEIC from Photos, then a JPEG from
-   an attached SSD/SD card using Files, into the same draft.
-2. Confirm the portrait is upright. Disconnect the drive, quit the app, enable
-   airplane mode, relaunch, reopen the draft and open both originals.
-3. Reconnect and select three files; disconnect during the second copy. Verify
-   completed items persist and re-select only failed items. Confirm no duplicate
-   completed records, then delete the draft and inspect the unchanged sources.
-4. Check German recovery actions, VoiceOver focus after both picker dismissals,
-   large text, narrow multitasking windows, keyboard traversal and safe areas.
+1. On iPad mini, import local HEIC/JPEG/PNG photos with Photos. Cancel add and
+   replacement once, then replace at six-photo capacity. Try an unavailable cloud photo.
+2. Close/relaunch in airplane mode and inspect/edit/save app-owned originals. Separately
+   reopen a pre-6.5 mixed-origin draft with its drive absent; recovery uses Photos only.
+3. Switch the OS appearance with an edited draft, About and export visible. Confirm
+   the same crop, selected frame/tool, ratio, background and pending save remain.
+4. Check German/large text, narrow windows and portrait/landscape, VoiceOver focus,
+   Increased Contrast, Reduce Transparency, keyboard traversal and reachable dismissal.
+5. Review fresh cold launches and the installed icon in all system appearances over
+   different wallpapers. See `Branding.md` for editable source and renderer previews.
 
 See `docs/Verification.md` for commands and observed evidence. Simulator inputs
 do not establish real peripheral/provider behavior. Hosted CI runs on the next
@@ -248,7 +261,7 @@ Reset uses the known suggested focal point (centered while pending) and 1× zoom
 the stable asset ID and clamps it for the destination shape. Choosing the original
 swap target or Cancel swap clears the pending operation without a document edit.
 
-Style lengths use thousandths of canvas width: spacing 0...40, margin 0...80,
+Style lengths use thousandths of canvas width: spacing 0...80, margin 0...80,
 radius 0...100, all defaulting to zero. A shared internal edge receives half the
 gap from each cell; canvas edges receive no gap inset. Outer margin is independent
 of gap. These bounds keep all current templates usable at all three ratios;
@@ -257,7 +270,7 @@ choices have fixed sRGB values and default to ivory. Appearance affects only the
 workspace. Optional schema-1 crop/style fields supply defaults for Phase 3 drafts;
 partial/unsupported style values are sanitized without dropping valid photos.
 
-Replacement accepts exactly one Photos or Files result even at six-photo capacity.
+Replacement accepts exactly one Photos result even at six-photo capacity.
 The existing asset and crop remain published until new bytes have been copied,
 validated and committed atomically under a new identity. Cancellation or invalid
 input keeps the original document; the error explains that the prior crop remains.
@@ -278,9 +291,9 @@ margin, radius and Ocean background, leave and reopen in dark appearance. Confir
 that the crop controls and saved style values agree. Repeat with German, maximum
 accessibility text, a small iPhone and a narrow iPad mini window. Verify VoiceOver
 reads ordinal frame names, slider values and all directional/stepper actions.
-At capacity, cancel a Files replacement before choosing a valid JPEG; also try
+At capacity, cancel a Photos replacement before choosing a valid JPEG; also try
 invalid data and confirm that the old crop remains usable. Simulator tests use
-local generated data; real Photos/provider and physical drive checks remain manual.
+local generated data; real Photos/provider checks and legacy drive compatibility remain manual.
 
 ## Save to Photos (Phase 5)
 
@@ -359,9 +372,10 @@ writers, without personal Photos access. The launch flag
 
 ### Physical acceptance procedure
 
-1. Import a local Photos HEIC and an external-drive JPEG; add a third photo and
-   choose Large photo on top in 4:5. Set a visible gap, margin, radius and an
-   off-center crop. Leave the editor, disconnect the drive and quit the app.
+1. Import three local Photos images and choose Large photo on top in 4:5. Set
+   a visible gap, margin, radius and an off-center crop. Leave the editor and quit.
+   Separately repeat reopening with an existing mixed-origin legacy draft and its
+   original drive absent; new imports never use external media.
 2. Enable airplane mode, reopen the draft and save JPEG; on first use, inspect
    the localized add-only prompt. Confirm exactly one new Photos item and compare
    its crop, order, seams and background to the editor. Inspect 1080 × 1350 pixel
@@ -459,3 +473,31 @@ portrait; keep private photos out of logs. Repeat reset during pending analysis,
 replacement, swap and closure. The Phase 7 sample is a three-photo `three.top.v1`
 composition in Story ratio with the portrait manually zoomed to 2×, saved and
 reopened; the ownership marker and export must retain that framing.
+
+## Phase 7 release verification
+
+- [ ] Signed hardware build: Photos → edit → Photos in airplane mode with local selections.
+- [ ] Real add-only first-use/denial/retry and exactly one saved resource per explicit save.
+- [ ] Legacy Files-origin draft reopens, edits and exports with its drive absent.
+- [ ] iPad mini/narrow window, German/accessibility text, VoiceOver focus and reduced transparency/contrast.
+- [ ] Live appearance changes preserve document/crop/selection, About and pending save.
+- [ ] Fresh-install native launch transition; Home Screen Default/Dark/Clear Light/Clear Dark against wallpapers.
+- [ ] Hardware mail-handler rejection/copy fallback; verify actual version/build in release About.
+- [ ] Capture actual release screens; TestFlight/App Store upload stays developer-controlled.
+
+Simulator and native icon-renderer evidence is recorded separately in Verification.md.
+
+## Native editor controls and custom colors
+
+The tool chooser uses a native segmented picker, with a native menu at accessibility
+text sizes. Style values are shown as percentages of canvas width. Spacing and outer
+margin share the same 0–8% range and 0.1% increments (internally 0–80 thousandths).
+The radius uses 0–10%, clamped by each frame's geometry.
+
+Canvas background supports an opaque native ColorPicker and explicit six-digit HEX
+input, with optional `#`. Invalid input leaves the document unchanged. The four
+original colors remain as presets and retain their exact original sRGB values and
+serialized names. Custom colors persist as canonical `#RRGGBB` strings in the existing
+background field. Preview and both export formats read the same fixed sRGB document
+color; interface appearance never changes it. Color-picker drags debounce persistence,
+while HEX submission and preset choices save immediately.
