@@ -1,72 +1,515 @@
 // !$*UTF8*$!
-{ archiveVersion = 1; classes = {}; objectVersion = 77; objects = {
-EE0000000000000000000003 = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Fixtures/astronaut.png"; sourceTree = "<group>";};
-EE0000000000000000000004 = {isa = PBXBuildFile; fileRef = EE0000000000000000000003;};
-EE0000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Services/SmartCrop.swift"; sourceTree = "<group>";};
-EE0000000000000000000002 = {isa = PBXBuildFile; fileRef = EE0000000000000000000001;};
-DD0000000000000000000005 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CollageExportTests.swift"; sourceTree = "<group>";};
-DD0000000000000000000006 = {isa = PBXBuildFile; fileRef = DD0000000000000000000005;};
-DD0000000000000000000003 = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = "Resources/InfoPlist.xcstrings"; sourceTree = "<group>";};
-DD0000000000000000000004 = {isa = PBXBuildFile; fileRef = DD0000000000000000000003;};
-DD0000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Services/CollageExport.swift"; sourceTree = "<group>";};
-DD0000000000000000000002 = {isa = PBXBuildFile; fileRef = DD0000000000000000000001;};
-CC0000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Models/CollageLayout.swift"; sourceTree = "<group>";};
-CC0000000000000000000002 = {isa = PBXBuildFile; fileRef = CC0000000000000000000001;};
-AA0000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Services/PhotoPickers.swift"; sourceTree = "<group>";};
-BB0000000000000000000001 = {isa = PBXBuildFile; fileRef = AA0000000000000000000001;};
-AA0000000000000000000000 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Services/DraftStore.swift"; sourceTree = "<group>";};
-BB0000000000000000000000 = {isa = PBXBuildFile; fileRef = AA0000000000000000000000;};
-B28B7AF69320201D1CF206EB = {isa = PBXGroup; children = (3A2A88DEEFF3D1D23E496597, 51650DEF7695728F6DA78822, 16678A1132D56F73C968CC5A, FBDC4F23F93125BBEEAE800C,); sourceTree = "<group>";};
-CE400B7392B231F1C0E10551 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "App/TravelFramesApp.swift"; sourceTree = "<group>";};
-BDF5690A3495B5653D0DA176 = {isa = PBXBuildFile; fileRef = CE400B7392B231F1C0E10551;};
-2EA89EE3BDEEAAFD10408B7D = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Models/DraftSession.swift"; sourceTree = "<group>";};
-D3542A459FEA005762E90D12 = {isa = PBXBuildFile; fileRef = 2EA89EE3BDEEAAFD10408B7D;};
-E263C8C950F144F5BF99A147 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/EditorView.swift"; sourceTree = "<group>";};
-FC67291A0CAFC34B66121958 = {isa = PBXBuildFile; fileRef = E263C8C950F144F5BF99A147;};
-A1629D8BF0BB4A5090779A81 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/OverviewView.swift"; sourceTree = "<group>";};
-60D36625C3ACC778438A2D03 = {isa = PBXBuildFile; fileRef = A1629D8BF0BB4A5090779A81;};
-CA287CF108733123E8C42906 = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = "Resources/Localizable.xcstrings"; sourceTree = "<group>";};
-1771DC7B50A76917DDF03317 = {isa = PBXBuildFile; fileRef = CA287CF108733123E8C42906;};
-B781C7CDFEFD8809EA76C489 = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Resources/Assets.xcassets"; sourceTree = "<group>";};
-5CB258805A6F4FE3919D99D6 = {isa = PBXBuildFile; fileRef = B781C7CDFEFD8809EA76C489;};
-3A2A88DEEFF3D1D23E496597 = {isa = PBXGroup; children = (EE0000000000000000000001, DD0000000000000000000003, DD0000000000000000000001, CC0000000000000000000001, AA0000000000000000000001, AA0000000000000000000000, CE400B7392B231F1C0E10551, 2EA89EE3BDEEAAFD10408B7D, E263C8C950F144F5BF99A147, A1629D8BF0BB4A5090779A81, CA287CF108733123E8C42906, B781C7CDFEFD8809EA76C489,); path = "TravelFrames"; sourceTree = "<group>";};
-C6BA26D581C596F5DF423B7E = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TravelFrames.app; sourceTree = BUILT_PRODUCTS_DIR;};
-BF8061810D15CC72DE7547C8 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (EE0000000000000000000002, DD0000000000000000000002, CC0000000000000000000002, BB0000000000000000000001, BB0000000000000000000000, BDF5690A3495B5653D0DA176, D3542A459FEA005762E90D12, FC67291A0CAFC34B66121958, 60D36625C3ACC778438A2D03,); runOnlyForDeploymentPostprocessing = 0;};
-B8B3F822B66C28CBE0A13164 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (DD0000000000000000000004, 1771DC7B50A76917DDF03317, 5CB258805A6F4FE3919D99D6,); runOnlyForDeploymentPostprocessing = 0;};
-7259E9AAAA6D1129A9D62156 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
-1F2D3A6C0E5896DF89670FBD = {isa = XCBuildConfiguration; name = Debug; buildSettings = {PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = de.tsjdev-apps.travelframes; GENERATE_INFOPLIST_FILE = YES; SWIFT_VERSION = 6.0; TARGETED_DEVICE_FAMILY = "1,2"; IPHONEOS_DEPLOYMENT_TARGET = 26.0; CODE_SIGN_STYLE = Automatic; SWIFT_EMIT_LOC_STRINGS = YES; SDKROOT = iphoneos; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; INFOPLIST_KEY_UILaunchScreen_Generation = YES; INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"; INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"; ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor; INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "TravelFrames saves your finished collage to your photo library."; INFOPLIST_KEY_CFBundleDisplayName = TravelFrames;};};
-456D33B2C5E6D0017EE852B8 = {isa = XCBuildConfiguration; name = Release; buildSettings = {PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = de.tsjdev-apps.travelframes; GENERATE_INFOPLIST_FILE = YES; SWIFT_VERSION = 6.0; TARGETED_DEVICE_FAMILY = "1,2"; IPHONEOS_DEPLOYMENT_TARGET = 26.0; CODE_SIGN_STYLE = Automatic; SWIFT_EMIT_LOC_STRINGS = YES; SDKROOT = iphoneos; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; INFOPLIST_KEY_UILaunchScreen_Generation = YES; INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"; INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"; ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor; INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "TravelFrames saves your finished collage to your photo library."; INFOPLIST_KEY_CFBundleDisplayName = TravelFrames;};};
-651B6FB1E3BC2794B6BED5FF = {isa = XCConfigurationList; buildConfigurations = (1F2D3A6C0E5896DF89670FBD, 456D33B2C5E6D0017EE852B8,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
-E9E2DDB745EAF21B889E724E = {isa = PBXNativeTarget; buildConfigurationList = 651B6FB1E3BC2794B6BED5FF; buildPhases = (BF8061810D15CC72DE7547C8, B8B3F822B66C28CBE0A13164, 7259E9AAAA6D1129A9D62156,); buildRules = (); dependencies = (); name = TravelFrames; productName = TravelFrames; productReference = C6BA26D581C596F5DF423B7E; productType = "com.apple.product-type.application";};
-07A1605113FAF7431BABEB09 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DraftSessionTests.swift"; sourceTree = "<group>";};
-3BF522D9E72FEC900030CBB8 = {isa = PBXBuildFile; fileRef = 07A1605113FAF7431BABEB09;};
-51650DEF7695728F6DA78822 = {isa = PBXGroup; children = (EE0000000000000000000003, DD0000000000000000000005, 07A1605113FAF7431BABEB09,); path = "../tests/TravelFramesTests"; sourceTree = "<group>";};
-8D70AC72352296685D72753C = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TravelFramesTests.xctest; sourceTree = BUILT_PRODUCTS_DIR;};
-27CFA6CC03CAA3D212593DF3 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (DD0000000000000000000006, 3BF522D9E72FEC900030CBB8,); runOnlyForDeploymentPostprocessing = 0;};
-AFE4DFC23AFA0674A30AB6AA = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (EE0000000000000000000004,); runOnlyForDeploymentPostprocessing = 0;};
-BD1296E515F4BCB98170D1BA = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
-BC3B5E55B1D56F398B70D587 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = de.tsjdev-apps.travelframes.TravelFramesTests; GENERATE_INFOPLIST_FILE = YES; SWIFT_VERSION = 6.0; TARGETED_DEVICE_FAMILY = "1,2"; IPHONEOS_DEPLOYMENT_TARGET = 26.0; CODE_SIGN_STYLE = Automatic; SWIFT_EMIT_LOC_STRINGS = YES; SDKROOT = iphoneos; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/TravelFrames.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/TravelFrames"; BUNDLE_LOADER = "$(TEST_HOST)";};};
-673665EC26C78CD939BC63A4 = {isa = XCBuildConfiguration; name = Release; buildSettings = {PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = de.tsjdev-apps.travelframes.TravelFramesTests; GENERATE_INFOPLIST_FILE = YES; SWIFT_VERSION = 6.0; TARGETED_DEVICE_FAMILY = "1,2"; IPHONEOS_DEPLOYMENT_TARGET = 26.0; CODE_SIGN_STYLE = Automatic; SWIFT_EMIT_LOC_STRINGS = YES; SDKROOT = iphoneos; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/TravelFrames.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/TravelFrames"; BUNDLE_LOADER = "$(TEST_HOST)";};};
-0694592EAC1420F744D79E63 = {isa = XCConfigurationList; buildConfigurations = (BC3B5E55B1D56F398B70D587, 673665EC26C78CD939BC63A4,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
-5F55888C93D37C1DD7F68E25 = {isa = PBXContainerItemProxy; containerPortal = 98F54143AB4E86B28C3AFEE0; proxyType = 1; remoteGlobalIDString = E9E2DDB745EAF21B889E724E; remoteInfo = TravelFrames;};
-3BB95D0E5E98598FC8E01E1C = {isa = PBXTargetDependency; target = E9E2DDB745EAF21B889E724E; targetProxy = 5F55888C93D37C1DD7F68E25;};
-B5673748BF7912A051163C5B = {isa = PBXNativeTarget; buildConfigurationList = 0694592EAC1420F744D79E63; buildPhases = (27CFA6CC03CAA3D212593DF3, AFE4DFC23AFA0674A30AB6AA, BD1296E515F4BCB98170D1BA,); buildRules = (); dependencies = (3BB95D0E5E98598FC8E01E1C,); name = TravelFramesTests; productName = TravelFramesTests; productReference = 8D70AC72352296685D72753C; productType = "com.apple.product-type.bundle.unit-test";};
-F45DF334C619750574225640 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NavigationTests.swift"; sourceTree = "<group>";};
-A925B47FD26939688FAD5DA6 = {isa = PBXBuildFile; fileRef = F45DF334C619750574225640;};
-16678A1132D56F73C968CC5A = {isa = PBXGroup; children = (F45DF334C619750574225640,); path = "../tests/TravelFramesUITests"; sourceTree = "<group>";};
-19C428E2298B12D716E02FD1 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TravelFramesUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR;};
-A1C6079F9A431869324B30EA = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A925B47FD26939688FAD5DA6,); runOnlyForDeploymentPostprocessing = 0;};
-AD784A4E845AC2123F376C88 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
-FA0EAA71C76236F60C18DC5E = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
-A27E3ACAE7AAF6F6AAC81C5B = {isa = XCBuildConfiguration; name = Debug; buildSettings = {PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = de.tsjdev-apps.travelframes.TravelFramesUITests; GENERATE_INFOPLIST_FILE = YES; SWIFT_VERSION = 6.0; TARGETED_DEVICE_FAMILY = "1,2"; IPHONEOS_DEPLOYMENT_TARGET = 26.0; CODE_SIGN_STYLE = Automatic; SWIFT_EMIT_LOC_STRINGS = YES; SDKROOT = iphoneos; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; TEST_TARGET_NAME = TravelFrames;};};
-C31E3788F6D3A5F9691C77C2 = {isa = XCBuildConfiguration; name = Release; buildSettings = {PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = de.tsjdev-apps.travelframes.TravelFramesUITests; GENERATE_INFOPLIST_FILE = YES; SWIFT_VERSION = 6.0; TARGETED_DEVICE_FAMILY = "1,2"; IPHONEOS_DEPLOYMENT_TARGET = 26.0; CODE_SIGN_STYLE = Automatic; SWIFT_EMIT_LOC_STRINGS = YES; SDKROOT = iphoneos; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; TEST_TARGET_NAME = TravelFrames;};};
-864746410A8BA1E29A41BB95 = {isa = XCConfigurationList; buildConfigurations = (A27E3ACAE7AAF6F6AAC81C5B, C31E3788F6D3A5F9691C77C2,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
-A0901B61D7F40E5CEA6E52B4 = {isa = PBXContainerItemProxy; containerPortal = 98F54143AB4E86B28C3AFEE0; proxyType = 1; remoteGlobalIDString = E9E2DDB745EAF21B889E724E; remoteInfo = TravelFrames;};
-B11A5CF86CBAC4F37A83330D = {isa = PBXTargetDependency; target = E9E2DDB745EAF21B889E724E; targetProxy = A0901B61D7F40E5CEA6E52B4;};
-4B54BD1D3021287670C4B41A = {isa = PBXNativeTarget; buildConfigurationList = 864746410A8BA1E29A41BB95; buildPhases = (A1C6079F9A431869324B30EA, AD784A4E845AC2123F376C88, FA0EAA71C76236F60C18DC5E,); buildRules = (); dependencies = (B11A5CF86CBAC4F37A83330D,); name = TravelFramesUITests; productName = TravelFramesUITests; productReference = 19C428E2298B12D716E02FD1; productType = "com.apple.product-type.bundle.ui-testing";};
-FBDC4F23F93125BBEEAE800C = {isa = PBXGroup; children = (C6BA26D581C596F5DF423B7E, 8D70AC72352296685D72753C, 19C428E2298B12D716E02FD1,); name = Products; sourceTree = "<group>";};
-89E1FD6268CC0F221A2BE178 = {isa = XCBuildConfiguration; name = Debug; buildSettings = { CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; ENABLE_TESTABILITY = YES; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; DEBUG_INFORMATION_FORMAT = dwarf; SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)"; };};
-E6DE6C99132752C914FEF632 = {isa = XCBuildConfiguration; name = Release; buildSettings = { CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; ENABLE_TESTABILITY = NO; SWIFT_OPTIMIZATION_LEVEL = "-O"; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"; SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited)"; };};
-862894B703A6DEDF96A9DD6C = {isa = XCConfigurationList; buildConfigurations = (89E1FD6268CC0F221A2BE178, E6DE6C99132752C914FEF632,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
-98F54143AB4E86B28C3AFEE0 = {isa = PBXProject; attributes = { BuildIndependentTargetsInParallel = YES; LastUpgradeCheck = 2700; }; buildConfigurationList = 862894B703A6DEDF96A9DD6C; compatibilityVersion = "Xcode 16.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, de, Base); mainGroup = B28B7AF69320201D1CF206EB; productRefGroup = FBDC4F23F93125BBEEAE800C; projectDirPath = ""; projectRoot = ""; targets = (E9E2DDB745EAF21B889E724E, B5673748BF7912A051163C5B, 4B54BD1D3021287670C4B41A,);};
-}; rootObject = 98F54143AB4E86B28C3AFEE0; }
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 71;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		1771DC7B50A76917DDF03317 /* Resources/Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = CA287CF108733123E8C42906 /* Resources/Localizable.xcstrings */; };
+		3BF522D9E72FEC900030CBB8 /* DraftSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A1605113FAF7431BABEB09 /* DraftSessionTests.swift */; };
+		5CB258805A6F4FE3919D99D6 /* Resources/Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B781C7CDFEFD8809EA76C489 /* Resources/Assets.xcassets */; };
+		60D36625C3ACC778438A2D03 /* Views/OverviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1629D8BF0BB4A5090779A81 /* Views/OverviewView.swift */; };
+		A925B47FD26939688FAD5DA6 /* NavigationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F45DF334C619750574225640 /* NavigationTests.swift */; };
+		BB0000000000000000000000 /* Services/DraftStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000000 /* Services/DraftStore.swift */; };
+		BB0000000000000000000001 /* Services/PhotoPickers.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000001 /* Services/PhotoPickers.swift */; };
+		BDF5690A3495B5653D0DA176 /* App/TravelFramesApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE400B7392B231F1C0E10551 /* App/TravelFramesApp.swift */; };
+		CC0000000000000000000002 /* Models/CollageLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0000000000000000000001 /* Models/CollageLayout.swift */; };
+		D3542A459FEA005762E90D12 /* Models/DraftSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EA89EE3BDEEAAFD10408B7D /* Models/DraftSession.swift */; };
+		DD0000000000000000000002 /* Services/CollageExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0000000000000000000001 /* Services/CollageExport.swift */; };
+		DD0000000000000000000004 /* Resources/InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = DD0000000000000000000003 /* Resources/InfoPlist.xcstrings */; };
+		DD0000000000000000000006 /* CollageExportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0000000000000000000005 /* CollageExportTests.swift */; };
+		EE0000000000000000000002 /* Services/SmartCrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0000000000000000000001 /* Services/SmartCrop.swift */; };
+		EE0000000000000000000004 /* Fixtures/astronaut.png in Resources */ = {isa = PBXBuildFile; fileRef = EE0000000000000000000003 /* Fixtures/astronaut.png */; };
+		FC67291A0CAFC34B66121958 /* Views/EditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E263C8C950F144F5BF99A147 /* Views/EditorView.swift */; };
+		FF0000000000000000000002 /* Views/AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000001 /* Views/AboutView.swift */; };
+		FF0000000000000000000004 /* Resources/LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000003 /* Resources/LaunchScreen.storyboard */; };
+		FF0000000000000000000006 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000005 /* AppIcon.icon */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		5F55888C93D37C1DD7F68E25 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 98F54143AB4E86B28C3AFEE0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E9E2DDB745EAF21B889E724E;
+			remoteInfo = TravelFrames;
+		};
+		A0901B61D7F40E5CEA6E52B4 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 98F54143AB4E86B28C3AFEE0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E9E2DDB745EAF21B889E724E;
+			remoteInfo = TravelFrames;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		07A1605113FAF7431BABEB09 /* DraftSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DraftSessionTests.swift; sourceTree = "<group>"; };
+		19C428E2298B12D716E02FD1 /* TravelFramesUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TravelFramesUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		2EA89EE3BDEEAAFD10408B7D /* Models/DraftSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models/DraftSession.swift; sourceTree = "<group>"; };
+		8D70AC72352296685D72753C /* TravelFramesTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TravelFramesTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1629D8BF0BB4A5090779A81 /* Views/OverviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/OverviewView.swift; sourceTree = "<group>"; };
+		AA0000000000000000000000 /* Services/DraftStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Services/DraftStore.swift; sourceTree = "<group>"; };
+		AA0000000000000000000001 /* Services/PhotoPickers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Services/PhotoPickers.swift; sourceTree = "<group>"; };
+		B781C7CDFEFD8809EA76C489 /* Resources/Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Resources/Assets.xcassets; sourceTree = "<group>"; };
+		C6BA26D581C596F5DF423B7E /* TravelFrames.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TravelFrames.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		CA287CF108733123E8C42906 /* Resources/Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Resources/Localizable.xcstrings; sourceTree = "<group>"; };
+		CC0000000000000000000001 /* Models/CollageLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models/CollageLayout.swift; sourceTree = "<group>"; };
+		CE400B7392B231F1C0E10551 /* App/TravelFramesApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/TravelFramesApp.swift; sourceTree = "<group>"; };
+		DD0000000000000000000001 /* Services/CollageExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Services/CollageExport.swift; sourceTree = "<group>"; };
+		DD0000000000000000000003 /* Resources/InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Resources/InfoPlist.xcstrings; sourceTree = "<group>"; };
+		DD0000000000000000000005 /* CollageExportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollageExportTests.swift; sourceTree = "<group>"; };
+		E263C8C950F144F5BF99A147 /* Views/EditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/EditorView.swift; sourceTree = "<group>"; };
+		EE0000000000000000000001 /* Services/SmartCrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Services/SmartCrop.swift; sourceTree = "<group>"; };
+		EE0000000000000000000003 /* Fixtures/astronaut.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = Fixtures/astronaut.png; sourceTree = "<group>"; };
+		F45DF334C619750574225640 /* NavigationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationTests.swift; sourceTree = "<group>"; };
+		FF0000000000000000000001 /* Views/AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/AboutView.swift; sourceTree = "<group>"; };
+		FF0000000000000000000003 /* Resources/LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = Resources/LaunchScreen.storyboard; sourceTree = "<group>"; };
+		FF0000000000000000000005 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.icon; path = AppIcon.icon; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		7259E9AAAA6D1129A9D62156 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BD1296E515F4BCB98170D1BA /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FA0EAA71C76236F60C18DC5E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		16678A1132D56F73C968CC5A /* ../tests/TravelFramesUITests */ = {
+			isa = PBXGroup;
+			children = (
+				F45DF334C619750574225640 /* NavigationTests.swift */,
+			);
+			path = ../tests/TravelFramesUITests;
+			sourceTree = "<group>";
+		};
+		3A2A88DEEFF3D1D23E496597 /* TravelFrames */ = {
+			isa = PBXGroup;
+			children = (
+				FF0000000000000000000001 /* Views/AboutView.swift */,
+				FF0000000000000000000003 /* Resources/LaunchScreen.storyboard */,
+				FF0000000000000000000005 /* AppIcon.icon */,
+				EE0000000000000000000001 /* Services/SmartCrop.swift */,
+				DD0000000000000000000003 /* Resources/InfoPlist.xcstrings */,
+				DD0000000000000000000001 /* Services/CollageExport.swift */,
+				CC0000000000000000000001 /* Models/CollageLayout.swift */,
+				AA0000000000000000000001 /* Services/PhotoPickers.swift */,
+				AA0000000000000000000000 /* Services/DraftStore.swift */,
+				CE400B7392B231F1C0E10551 /* App/TravelFramesApp.swift */,
+				2EA89EE3BDEEAAFD10408B7D /* Models/DraftSession.swift */,
+				E263C8C950F144F5BF99A147 /* Views/EditorView.swift */,
+				A1629D8BF0BB4A5090779A81 /* Views/OverviewView.swift */,
+				CA287CF108733123E8C42906 /* Resources/Localizable.xcstrings */,
+				B781C7CDFEFD8809EA76C489 /* Resources/Assets.xcassets */,
+			);
+			path = TravelFrames;
+			sourceTree = "<group>";
+		};
+		51650DEF7695728F6DA78822 /* ../tests/TravelFramesTests */ = {
+			isa = PBXGroup;
+			children = (
+				EE0000000000000000000003 /* Fixtures/astronaut.png */,
+				DD0000000000000000000005 /* CollageExportTests.swift */,
+				07A1605113FAF7431BABEB09 /* DraftSessionTests.swift */,
+			);
+			path = ../tests/TravelFramesTests;
+			sourceTree = "<group>";
+		};
+		B28B7AF69320201D1CF206EB = {
+			isa = PBXGroup;
+			children = (
+				3A2A88DEEFF3D1D23E496597 /* TravelFrames */,
+				51650DEF7695728F6DA78822 /* ../tests/TravelFramesTests */,
+				16678A1132D56F73C968CC5A /* ../tests/TravelFramesUITests */,
+				FBDC4F23F93125BBEEAE800C /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		FBDC4F23F93125BBEEAE800C /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				C6BA26D581C596F5DF423B7E /* TravelFrames.app */,
+				8D70AC72352296685D72753C /* TravelFramesTests.xctest */,
+				19C428E2298B12D716E02FD1 /* TravelFramesUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		4B54BD1D3021287670C4B41A /* TravelFramesUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 864746410A8BA1E29A41BB95 /* Build configuration list for PBXNativeTarget "TravelFramesUITests" */;
+			buildPhases = (
+				A1C6079F9A431869324B30EA /* Sources */,
+				AD784A4E845AC2123F376C88 /* Resources */,
+				FA0EAA71C76236F60C18DC5E /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B11A5CF86CBAC4F37A83330D /* PBXTargetDependency */,
+			);
+			name = TravelFramesUITests;
+			productName = TravelFramesUITests;
+			productReference = 19C428E2298B12D716E02FD1 /* TravelFramesUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		B5673748BF7912A051163C5B /* TravelFramesTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0694592EAC1420F744D79E63 /* Build configuration list for PBXNativeTarget "TravelFramesTests" */;
+			buildPhases = (
+				27CFA6CC03CAA3D212593DF3 /* Sources */,
+				AFE4DFC23AFA0674A30AB6AA /* Resources */,
+				BD1296E515F4BCB98170D1BA /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				3BB95D0E5E98598FC8E01E1C /* PBXTargetDependency */,
+			);
+			name = TravelFramesTests;
+			productName = TravelFramesTests;
+			productReference = 8D70AC72352296685D72753C /* TravelFramesTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		E9E2DDB745EAF21B889E724E /* TravelFrames */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 651B6FB1E3BC2794B6BED5FF /* Build configuration list for PBXNativeTarget "TravelFrames" */;
+			buildPhases = (
+				BF8061810D15CC72DE7547C8 /* Sources */,
+				B8B3F822B66C28CBE0A13164 /* Resources */,
+				7259E9AAAA6D1129A9D62156 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TravelFrames;
+			productName = TravelFrames;
+			productReference = C6BA26D581C596F5DF423B7E /* TravelFrames.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		98F54143AB4E86B28C3AFEE0 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2700;
+			};
+			buildConfigurationList = 862894B703A6DEDF96A9DD6C /* Build configuration list for PBXProject "TravelFrames" */;
+			compatibilityVersion = "Xcode 16.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				de,
+				Base,
+			);
+			mainGroup = B28B7AF69320201D1CF206EB;
+			productRefGroup = FBDC4F23F93125BBEEAE800C /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				E9E2DDB745EAF21B889E724E /* TravelFrames */,
+				B5673748BF7912A051163C5B /* TravelFramesTests */,
+				4B54BD1D3021287670C4B41A /* TravelFramesUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		AD784A4E845AC2123F376C88 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AFE4DFC23AFA0674A30AB6AA /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EE0000000000000000000004 /* Fixtures/astronaut.png in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B8B3F822B66C28CBE0A13164 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FF0000000000000000000004 /* Resources/LaunchScreen.storyboard in Resources */,
+				FF0000000000000000000006 /* AppIcon.icon in Resources */,
+				DD0000000000000000000004 /* Resources/InfoPlist.xcstrings in Resources */,
+				1771DC7B50A76917DDF03317 /* Resources/Localizable.xcstrings in Resources */,
+				5CB258805A6F4FE3919D99D6 /* Resources/Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		27CFA6CC03CAA3D212593DF3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DD0000000000000000000006 /* CollageExportTests.swift in Sources */,
+				3BF522D9E72FEC900030CBB8 /* DraftSessionTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1C6079F9A431869324B30EA /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A925B47FD26939688FAD5DA6 /* NavigationTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BF8061810D15CC72DE7547C8 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FF0000000000000000000002 /* Views/AboutView.swift in Sources */,
+				EE0000000000000000000002 /* Services/SmartCrop.swift in Sources */,
+				DD0000000000000000000002 /* Services/CollageExport.swift in Sources */,
+				CC0000000000000000000002 /* Models/CollageLayout.swift in Sources */,
+				BB0000000000000000000001 /* Services/PhotoPickers.swift in Sources */,
+				BB0000000000000000000000 /* Services/DraftStore.swift in Sources */,
+				BDF5690A3495B5653D0DA176 /* App/TravelFramesApp.swift in Sources */,
+				D3542A459FEA005762E90D12 /* Models/DraftSession.swift in Sources */,
+				FC67291A0CAFC34B66121958 /* Views/EditorView.swift in Sources */,
+				60D36625C3ACC778438A2D03 /* Views/OverviewView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		3BB95D0E5E98598FC8E01E1C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E9E2DDB745EAF21B889E724E /* TravelFrames */;
+			targetProxy = 5F55888C93D37C1DD7F68E25 /* PBXContainerItemProxy */;
+		};
+		B11A5CF86CBAC4F37A83330D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E9E2DDB745EAF21B889E724E /* TravelFrames */;
+			targetProxy = A0901B61D7F40E5CEA6E52B4 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		1F2D3A6C0E5896DF89670FBD /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = PJLGL8S7EU;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = TravelFrames;
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "TravelFrames saves your finished collage to your photo library.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "de.tsjdev-apps.travelframes";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		456D33B2C5E6D0017EE852B8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = PJLGL8S7EU;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = TravelFrames;
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "TravelFrames saves your finished collage to your photo library.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "de.tsjdev-apps.travelframes";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		673665EC26C78CD939BC63A4 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "de.tsjdev-apps.travelframes.TravelFramesTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/TravelFrames.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/TravelFrames";
+			};
+			name = Release;
+		};
+		89E1FD6268CC0F221A2BE178 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		A27E3ACAE7AAF6F6AAC81C5B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "de.tsjdev-apps.travelframes.TravelFramesUITests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = TravelFrames;
+			};
+			name = Debug;
+		};
+		BC3B5E55B1D56F398B70D587 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "de.tsjdev-apps.travelframes.TravelFramesTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/TravelFrames.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/TravelFrames";
+			};
+			name = Debug;
+		};
+		C31E3788F6D3A5F9691C77C2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "de.tsjdev-apps.travelframes.TravelFramesUITests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = TravelFrames;
+			};
+			name = Release;
+		};
+		E6DE6C99132752C914FEF632 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_TESTABILITY = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		0694592EAC1420F744D79E63 /* Build configuration list for PBXNativeTarget "TravelFramesTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BC3B5E55B1D56F398B70D587 /* Debug */,
+				673665EC26C78CD939BC63A4 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		651B6FB1E3BC2794B6BED5FF /* Build configuration list for PBXNativeTarget "TravelFrames" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1F2D3A6C0E5896DF89670FBD /* Debug */,
+				456D33B2C5E6D0017EE852B8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		862894B703A6DEDF96A9DD6C /* Build configuration list for PBXProject "TravelFrames" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				89E1FD6268CC0F221A2BE178 /* Debug */,
+				E6DE6C99132752C914FEF632 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		864746410A8BA1E29A41BB95 /* Build configuration list for PBXNativeTarget "TravelFramesUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A27E3ACAE7AAF6F6AAC81C5B /* Debug */,
+				C31E3788F6D3A5F9691C77C2 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 98F54143AB4E86B28C3AFEE0 /* Project object */;
+}
