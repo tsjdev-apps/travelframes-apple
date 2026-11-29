@@ -5,6 +5,40 @@ import ImageIO
 
 @MainActor
 final class DraftSessionTests: XCTestCase {
+    func testAboutDestinationsMetadataAndRejectedMail() throws {
+        XCTAssertEqual(ApplicationInformation.website.absoluteString, "https://www.tsjdev-apps.de")
+        XCTAssertEqual(ApplicationInformation.linkedIn.absoluteString, "https://www.linkedin.com/in/thomassebastianjensen/")
+        XCTAssertEqual(ApplicationInformation.social.absoluteString, "https://x.com/tsjdevapps")
+        let url = try XCTUnwrap(ApplicationInformation.emailURL())
+        let components = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false))
+        XCTAssertEqual(components.scheme, "mailto")
+        XCTAssertEqual(components.path, "apps@tsjdev-apps.de")
+        XCTAssertEqual(components.queryItems, [URLQueryItem(name: "subject", value: "TravelFrames Feedback")])
+        XCTAssertEqual(ApplicationInformation.metadata("CFBundleVersion", from: ["CFBundleVersion": "42"]), "42")
+        XCTAssertNil(ApplicationInformation.metadata("CFBundleVersion", from: [:]))
+        XCTAssertNil(ApplicationInformation.metadata("CFBundleVersion", from: ["CFBundleVersion": "  "]))
+        var failures = 0
+        for accepted in [true, false] {
+            ApplicationInformation.openEmail(using: { opened, completion in
+                XCTAssertEqual(opened, url)
+                completion(accepted)
+            }, failed: { failures += 1 })
+        }
+        XCTAssertEqual(failures, 1)
+    }
+
+    func testCompiledLaunchAndIconResources() throws {
+        XCTAssertNotNil(UIImage(named: "BrandMark"))
+        let launch = UIStoryboard(name: "LaunchScreen", bundle: .main).instantiateInitialViewController()
+        XCTAssertNotNil(launch?.view)
+        XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "UILaunchStoryboardName") as? String, "LaunchScreen")
+        let icons = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any])
+        let primary = try XCTUnwrap(icons["CFBundlePrimaryIcon"] as? [String: Any])
+        XCTAssertEqual(primary["CFBundleIconName"] as? String, "AppIcon")
+        XCTAssertNotNil(ApplicationInformation.metadata("CFBundleShortVersionString"))
+        XCTAssertNotNil(ApplicationInformation.metadata("CFBundleVersion"))
+    }
+
     func testDraftLifecycleRejectsDuplicateCreationAndResetsOnNextDraft() async {
         var allocated = 0
         let identities = [
@@ -280,10 +314,12 @@ final class PhotoImportTests: XCTestCase {
         let bytesBeforeCancel = try Data(contentsOf: store.directory(id).appending(path: "draft.json"))
         await session.importSelections([], draftID: id)
         XCTAssertEqual(try Data(contentsOf: store.directory(id).appending(path: "draft.json")), bytesBeforeCancel)
-        await session.importSelections([ImportSelection(displayName: "truncated.png", source: .files) { ImportRepresentation(url: validPNG) }], draftID: id, retryID: partial.items[1].id)
+        await session.importSelections([ImportSelection(displayName: "Recovered Photos image", source: .photos) { ImportRepresentation(url: validPNG) }], draftID: id, retryID: partial.items[1].id)
         let retried = try XCTUnwrap(session.activeDraft)
         XCTAssertEqual(retried.items.map(\.id), partial.items.map(\.id))
         XCTAssertEqual(retried.assets.count, 3)
+        XCTAssertEqual(retried.items[1].source, .photos)
+        XCTAssertEqual(retried.items[1].displayName, "Recovered Photos image")
         XCTAssertEqual(retried.assets[0], partial.assets[0])
         // A repeated retry callback cannot duplicate a completed item.
         await session.importSelections([.file(validPNG)], draftID: id, retryID: partial.items[1].id)
@@ -511,6 +547,37 @@ final class CollageLayoutTests: XCTestCase {
 
 @MainActor
 final class CropAndStyleTests: XCTestCase {
+    func testCustomColorEncodingValidationAndLegacyColors() throws {
+        for old in CanvasBackground.allCases {
+            let encoded = try JSONEncoder().encode(old)
+            XCTAssertEqual(try JSONDecoder().decode(CanvasBackground.self, from: encoded), old)
+        }
+        let color = try XCTUnwrap(CanvasBackground(hex: "  #2f6bff "))
+        XCTAssertEqual(color.hex, "#2F6BFF")
+        XCTAssertEqual(color.rgb.0, 47.0 / 255)
+        XCTAssertEqual(color.rgb.1, 107.0 / 255)
+        XCTAssertEqual(color.rgb.2, 1)
+        let style = CollageStyle(spacing: 80, margin: 80, radius: 100, background: color)
+        XCTAssertEqual(try JSONDecoder().decode(CollageStyle.self, from: JSONEncoder().encode(style)), style)
+        for invalid in ["", "#123", "#12345678", "#GG0000", "12345Z", "１２３４５６"] {
+            XCTAssertNil(CanvasBackground(hex: invalid))
+        }
+        XCTAssertEqual(CanvasBackground(red: 1, green: 0.5, blue: -1).hex, "#FF8000")
+        XCTAssertEqual(CanvasBackground(red: .nan, green: .infinity, blue: 1).hex, "#0000FF")
+    }
+
+    func testEqualSpacingAndMarginUseTheSameDocumentScale() {
+        let canvas = CGSize(width: 1080, height: 1350)
+        let style = CollageStyle(spacing: 60, margin: 60)
+        let frames = CollageLayout.templates(count: 3)[0].frames
+        let top = style.rect(frames[0], in: canvas)
+        let left = style.rect(frames[1], in: canvas)
+        let right = style.rect(frames[2], in: canvas)
+        XCTAssertEqual(top.minX, 64.8, accuracy: 0.001)
+        XCTAssertEqual(left.minY - top.maxY, 64.8, accuracy: 0.001)
+        XCTAssertEqual(right.minX - left.maxX, 64.8, accuracy: 0.001)
+    }
+
     func testSourceCoordinatesOverscrollZoomOutAndPortraitTarget() throws {
         let source = CGSize(width: 4000, height: 3000)
         for frame in [CGSize(width: 1000, height: 1000), CGSize(width: 800, height: 1200)] {
@@ -542,7 +609,7 @@ final class CropAndStyleTests: XCTestCase {
                     let canvas = CGSize(width: 1000, height: 1000 / ratio.aspect)
                     for frame in template.frames {
                         XCTAssertEqual(CollageStyle().rect(frame, in: canvas), frame.rect(in: canvas))
-                        let style = CollageStyle(spacing: 40, margin: 80, radius: 100)
+                        let style = CollageStyle(spacing: 80, margin: 80, radius: 100)
                         let rect = style.rect(frame, in: canvas)
                         XCTAssertGreaterThan(rect.width, 0)
                         XCTAssertGreaterThan(rect.height, 0)
@@ -566,7 +633,7 @@ final class CropAndStyleTests: XCTestCase {
             }
         }
         let partial = try JSONDecoder().decode(CollageStyle.self, from: Data("{\"spacing\": 99, \"background\": \"unknown\"}".utf8))
-        XCTAssertEqual(partial.spacing, 40)
+        XCTAssertEqual(partial.spacing, 80)
         XCTAssertEqual(partial.margin, 0)
         XCTAssertEqual(partial.background, .ivory)
     }

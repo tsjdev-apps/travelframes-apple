@@ -160,6 +160,25 @@ import ImageIO
         try sample(output, 900, 800, .white)
     }
 
+    func testCustomBackgroundPersistsAndExportsInBothFormats() async throws {
+        let session = DraftSession(store: store, analyzer: nil)
+        await session.createDraft()
+        let id = try XCTUnwrap(session.activeDraft?.id)
+        await session.importSelections([.file(try fixture())], draftID: id)
+        let color = try XCTUnwrap(CanvasBackground(hex: "#2F6BFF"))
+        session.edit { $0.style = CollageStyle(margin: 60, background: color) }
+        await session.flushEdits()
+        session.closeDraft()
+        await session.refresh()
+        let draft = try XCTUnwrap(session.recentDrafts.first)
+        XCTAssertEqual(draft.resolvedStyle.background, color)
+        for format in ExportFormat.allCases {
+            let output = try await image(draft, format: format)
+            try sample(output, 10, 10, UIColor(red: 47.0 / 255, green: 107.0 / 255, blue: 1, alpha: 1))
+            XCTAssertTrue([CGImageAlphaInfo.none, .noneSkipLast, .noneSkipFirst].contains(output.alphaInfo))
+        }
+    }
+
     func testEncodingsSizesAndOpaqueBackgroundForEveryRatio() async throws {
         var draft = try await imported(fixture())
         draft.style = CollageStyle(margin: 30, background: .ocean)
@@ -356,6 +375,42 @@ import ImageIO
         try FileManager.default.removeItem(at: url)
         await controller.save(composition, store: store, format: .png)?.value
         XCTAssertEqual(controller.state, .failed(.missingOriginal))
+    }
+
+    func testPhotosOnlyImportEditReopenAndSingleConfirmedSave() async throws {
+        let photo = try fixture("photos.png")
+        let session = DraftSession(store: store, analyzer: nil)
+        await session.createDraft()
+        let id = try XCTUnwrap(session.activeDraft?.id)
+        await session.importSelections([ImportSelection(displayName: "Photos selection", source: .photos) { ImportRepresentation(url: photo) }], draftID: id)
+        let asset = try XCTUnwrap(session.activeDraft?.assets.first)
+        session.setCrop(PhotoCrop(x: 0.65, y: 0.6, zoom: 2, manual: true), assetID: asset.id)
+        session.edit { $0.style = CollageStyle(spacing: 12, margin: 28, radius: 40, background: .ocean) }
+        await session.flushEdits()
+        let edited = try XCTUnwrap(session.activeDraft)
+        session.closeDraft()
+        try FileManager.default.removeItem(at: photo)
+        await session.refresh()
+        session.open(try XCTUnwrap(session.recentDrafts.first))
+        XCTAssertEqual(session.activeDraft?.crop(for: asset.id), edited.crop(for: asset.id))
+        XCTAssertEqual(session.activeDraft?.items.first?.source, .photos)
+        let beforeSave = session.activeDraft
+        for format in ExportFormat.allCases {
+            let writer = ControlledPhotosWriter()
+            await writer.holdNextWrite()
+            let controller = ExportController(writer: writer)
+            let snapshot = try XCTUnwrap(session.activeDraft?.renderComposition)
+            let save = controller.save(snapshot, store: store, format: format)
+            XCTAssertNil(controller.save(snapshot, store: store, format: format))
+            await writer.waitUntilWriting()
+            XCTAssertNil(controller.save(snapshot, store: store, format: format))
+            await writer.finishWrite()
+            await save?.value
+            XCTAssertEqual(controller.state, .saved)
+            let counts = await writer.counts()
+            XCTAssertEqual(counts.writes, 1)
+            XCTAssertEqual(session.activeDraft, beforeSave)
+        }
     }
 
     func testMixedSourcesEditDisconnectReopenAndSave() async throws {
