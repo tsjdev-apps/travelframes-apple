@@ -15,9 +15,10 @@ See `docs/Development.md` for toolchain setup.
 
 `DraftSession` is the authoritative owner of the in-memory draft identity and
 selected tool. Views own presentation state such as inspector expansion.
-`CollageDraft` persists imported assets through `DraftStore`. Keep Photos/Files
-imports connected to the Photos tool in `EditorView`. Do not populate production
-drafts with preview or test fixtures.
+`CollageDraft` persists imported assets through `DraftStore`. Keep new imports,
+replacement and retry Photos-only through the Photos tool in `EditorView`.
+Preserve legacy Files-origin decoding and app-owned originals. Do not populate
+production drafts with preview or test fixtures.
 Keep adaptive decisions testable and preserve native back navigation.
 
 Git changes belong to the developer. Leave edits in the working tree. Do not
