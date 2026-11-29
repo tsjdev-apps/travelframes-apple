@@ -112,6 +112,7 @@ remains iOS/iPadOS 26.0. The machine-wide Xcode selection is unchanged.
 | --- | --- |
 | CI's exact unsigned `xcodebuild test -project src/TravelFrames.xcodeproj -scheme TravelFrames -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' CODE_SIGNING_ALLOWED=NO` | Passed: 10 unit + 5 UI tests, zero failures; iPhone 17 / iOS 27.2 |
 | `bash scripts/test.sh iPhone` | Passed: 10 unit + 5 UI tests, zero failures; iPhone 17e / iOS 27.2; Debug/Release bundle identifiers correct |
+| `bash scripts/test.sh iPhone` | iPhone 17e, iOS 27.2, Debug | 37 unit + 10 UI tests passed; Debug/Release identifiers passed |
 | `bash scripts/test.sh iPad` | Passed: 10 unit + 5 UI tests, zero failures; iPad mini (A20 Pro) / iOS 27.2; Debug/Release bundle identifiers correct |
 | Release `xcodebuild build`, generic iOS Simulator, unsigned | Passed |
 | Project plist lint, String Catalog JSON parsing, `bash -n scripts/test.sh`, `git diff --check` | Passed |
@@ -252,6 +253,7 @@ builds. The project deployment target remains iOS/iPadOS 26.0.
 | `xcodebuild -list -project src/TravelFrames.xcodeproj` | Shared TravelFrames scheme and all three targets discovered |
 | `xcodebuild -showdestinations -project src/TravelFrames.xcodeproj -scheme TravelFrames` | Compatible installed phone/tablet simulators discovered |
 | Debug and Release `-showBuildSettings -json`, asserted by the test script | Main app identifier equals `de.tsjdev-apps.travelframes` in both configurations |
+| `bash scripts/test.sh iPhone` | iPhone 17e, iOS 27.2, Debug | 37 unit + 10 UI tests passed; Debug/Release identifiers passed |
 | `bash scripts/test.sh iPad` | Passed: 3 unit tests + 3 UI tests, zero failures, iPad mini (A20 Pro) |
 | `bash scripts/test.sh iPhone` | Passed: 3 unit tests + 3 UI tests, zero failures, iPhone 17e |
 | Release build with generic iOS Simulator destination and `CODE_SIGNING_ALLOWED=NO` | Passed |
@@ -316,6 +318,7 @@ for these commands; the machine's default selection is Command Line Tools.
 | --- | --- | --- |
 | `xcodebuild test -project src/TravelFrames.xcodeproj -scheme TravelFrames -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' -derivedDataPath build/Phase4CI CODE_SIGNING_ALLOWED=NO` | iPhone 17, iOS 27.2 | Passed: 19 unit + 7 UI tests, zero failures |
 | `bash scripts/test.sh iPhone` | iPhone 17e, iOS 27.2 | Passed: 19 unit + 7 UI tests, zero failures |
+| `bash scripts/test.sh iPhone` | iPhone 17e, iOS 27.2, Debug | 37 unit + 10 UI tests passed; Debug/Release identifiers passed |
 | `bash scripts/test.sh iPad` | iPad mini (A20 Pro), iOS 27.2 | Passed: 19 unit + 7 UI tests, zero failures |
 
 Both local scripts also verified `de.tsjdev-apps.travelframes` in Debug and
@@ -498,3 +501,98 @@ the InfoPlist purpose entry have English and German localizations. Automated
 suites remain independent of personal photo libraries and external providers.
 No real Photos write, physical disconnected-drive workflow, manual VoiceOver
 session or iOS 26 runtime was exercised; available test runtimes were newer.
+
+# Phase 6 Smart Crop verification — 2026-11-29
+
+New local imports start with usable centered framing, then use a reliable face
+or salient region without increasing zoom. Manual edits claim ownership even
+when they return to center. Delayed results, swaps, replacement, closing and
+reopening use asset/draft identity checks and current frame geometry. Older
+explicit crops remain established; Reset uses the known default or center while
+pending. Preview and export share the committed crop. No production data or
+network service is used for analysis.
+
+Principal changes: `Services/SmartCrop.swift`, crop provenance/default fields in
+`Models/CollageLayout.swift`, request lifecycle and ownership in
+`Models/DraftSession.swift`, localized Reset hint and deterministic previews in
+`Views/EditorView.swift`, test-only NASA fixture and both unit test source files.
+The shared scheme and unsigned pull-request workflow are unchanged.
+
+## Deterministic evidence
+
+Continuation-controlled tests hold analysis until a real session crop command,
+replacement, or close/reopen has completed. They await the original blocked
+request after release, proving obsolete callbacks cannot change the replacement
+or reopened editor. Exact manual crops remain equal in memory, manifest,
+render input and after reopening. Other tests cover reliable face ordering,
+saliency-only evidence, empty evidence, injected failure, old crop provenance,
+minimal translation, impossible containment, swap/ratio remapping and Reset.
+
+The supplied numeric box maps to top-left `(0.70,0.12,0.20,0.24)`; a square crop
+of 4000×3000 spans x=0.15...0.90 instead of the centered 0.125...0.875. An
+independent encoded-pixel test uses a blue marker at the subject's right edge:
+output (1068,200) is blue after Smart Crop; a centered crop would clip that marker.
+
+## Real adapter evidence and limits
+
+Xcode 27.2 (27B52), Debug, iOS/iPadOS Simulator 27.2. The production adapter ran
+on iPhone 17, iPhone 17e and iPad mini (A20 Pro) simulators. The test-only public-domain NASA
+portrait is placed on the left half of a 1024×512 neutral canvas. Vision selected
+a subject in the upper-left region (center x<0.35,y<0.5). The centered square's
+left edge at x=256 clipped that subject; the suggested in-bounds square contained
+its full horizontal bounds at 1× zoom. Equivalent EXIF-rotated and mirrored
+representations retained that position within the documented test tolerance,
+and all three encoded exports succeeded. Fixture provenance is recorded beside
+the fixture; it is absent from the production app bundle.
+
+Initial simulator inference reported Vision error 9 (inference context creation).
+Using a supported CPU compute device for simulator requests resolved it. Physical
+devices retain Vision's normal compute-device choice. Early development runs
+also caught and resolved asynchronous test assumptions and manual crop metadata
+mutation. A superseded phone test run overlapped a unit run on the same simulator
+and was discarded; final acceptance uses the subsequent complete runs.
+
+The three named Smart Crop previews use drawn anonymous portrait fixtures and
+controlled bounds. Their source compiles; no rendered SwiftUI preview is claimed
+as acceptance evidence. Geometry, real detection and exported pixels are checked
+by distinct tests. No physical-device performance measurement, airplane-mode
+check, real Photos write or peripheral-provider check was performed in this
+phase. Follow the Phase 6 physical procedure in `Development.md` before hardware
+acceptance. Phase 7 should use a three-photo Story composition with a visibly
+manual 2× portrait crop, close/relaunch it, then compare editor and export.
+
+The final subjectless-landscape check uses a generated uniform 600×300 source.
+The production face/saliency path leaves x/y at 0.5, marks analysis complete,
+exports the centered image and permits a subsequent manual 2× crop. It passed on
+iPhone 17e and iPad mini. This establishes a local subjectless fallback; it does
+not replace the physical airplane-mode landscape procedure.
+
+## Commands and observed results
+
+All commands set `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` and
+`CODE_SIGNING_ALLOWED=NO`. The machine-wide Xcode selection is unchanged.
+
+| Check | Destination/configuration | Result |
+| --- | --- | --- |
+| CI-equivalent `xcodebuild test -project src/TravelFrames.xcodeproj -scheme TravelFrames -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' -derivedDataPath build/Phase6CPU CODE_SIGNING_ALLOWED=NO` | iPhone 17, iOS 27.2, Debug | 36 unit + 10 UI tests passed |
+| `bash scripts/test.sh iPhone` | iPhone 17e, iOS 27.2, Debug | 37 unit + 10 UI tests passed; Debug/Release identifiers passed |
+| `bash scripts/test.sh iPad` | iPad mini (A20 Pro), iPadOS 27.2, Debug | 36 unit + 10 UI tests passed; Debug/Release identifiers passed |
+| Final `xcodebuild test` with `-only-testing:TravelFramesTests` and `-destination 'platform=iOS Simulator,id=E87CFD6D-DAB6-45F3-8534-71A68E8009D7'` | iPad mini (A20 Pro), iPadOS 27.2, Debug | All 37 final unit tests passed, including the subsequently added subjectless-landscape check and final cache pruning |
+| `xcodebuild build -project src/TravelFrames.xcodeproj -scheme TravelFrames -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath build/Phase6Release CODE_SIGNING_ALLOWED=NO` | Universal simulator, Release | Build passed |
+| `git diff --check` | Working tree | Passed |
+
+The final iPhone script passed the complete 37-unit-test suite and 10 UI tests, including the
+additional landscape check. The final cache cleanup was followed by another
+complete 37-unit-test pass on iPad mini. Earlier complete runs had 36 unit tests. Hosted
+GitHub Actions was not triggered because no branch, push or pull request was
+requested. The existing workflow invokes the same shared scheme and includes
+all test targets and the new test-only resource.
+
+Result bundles for the script runs are under ignored `build/Tests-*.xcresult`;
+the CI-equivalent and targeted runs are under `build/Phase6CPU/Logs/Test/`.
+The current Debug simulator app is
+`build/DerivedData/Build/Products/Debug-iphonesimulator/TravelFrames.app`.
+Use that working-tree build and the three-photo Story sample described above for
+the Phase 7 simulator handoff; physical installation requires developer signing.
+Issue #6's first three acceptance checkboxes were updated after verification.
+The issue remains open and its airplane-mode checkbox remains unchecked.
